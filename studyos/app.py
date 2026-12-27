@@ -9,6 +9,16 @@ from . import __version__
 from .qt import QtCore as C, QtGui as G, QtWidgets as W
 from .store import Store
 from .study import Flashcards, Focus
+from .board import StudyBoard, CSS
+from .planner import Planner
+from .grades import Grades
+from .theme4 import DIALOG, light
+from .research4 import ResearchDesk
+from .sync_ui import open_sync
+from .studio import WritingStudio
+from .courses6 import CourseCenter
+from .library6 import Library, find_all
+from .board import action
 ICON = Path(__file__).parent / "assets" / "studyos.png"
 from .ui import (STYLE, Assignments, Calendar, Courses, Dashboard, EditorPage,
                  Research, Settings, button, label, message, wrap_scroll)
@@ -16,12 +26,16 @@ from .ui import (STYLE, Assignments, Calendar, Courses, Dashboard, EditorPage,
 class MainWindow(W.QMainWindow):
     subtitles = {
         "Dashboard": "Your academic workspace at a glance.",
-        "Courses": "Organize your classes, instructors and terms.",
+        "Courses": "Manage terms, instructor contacts, weekly modules and readings.",
+        "Documents": "Browse course materials, assignment attachments and research PDFs.",
         "Assignments": "Track deadlines, requirements and completed work.",
+        "StudyBoard": "Move assignments across columns or open a card to plan the work.",
+        "Planner": "Plan deadlines and study time together. Select a day for its full agenda.",
         "Calendar": "View assignment deadlines by date.",
-        "Research": "Collect sources, reference details and research notes.",
+        "Grades": "Record scores and test how your next assignment affects your grade.",
+        "Research": "Evaluate sources, connect evidence to projects and prepare your bibliography.",
         "Notes": "Capture and organize course and assignment notes.",
-        "Writing": "Plan papers and work on drafts.",
+        "Writing": "Draft your paper alongside your outline, research and assignment instructions.",
         "Flashcards": "Practice active recall and review due cards.",
         "Focus": "Time and log your study sessions.",
         "Settings": "Manage local data, backups and exports.",
@@ -30,6 +44,8 @@ class MainWindow(W.QMainWindow):
     def __init__(self,store):
         super().__init__()
         self.store=store
+        from .ui import apply_calendar_preference
+        apply_calendar_preference(store)
         self.setWindowTitle("StudyOS")
         self.resize(1180,780)
         self.setMinimumSize(860,620)
@@ -42,7 +58,7 @@ class MainWindow(W.QMainWindow):
         sidebar.setFixedWidth(210)
         sl=W.QVBoxLayout(sidebar)
         sl.setContentsMargins(15,23,15,15)
-        sl.setSpacing(7)
+        sl.setSpacing(4)
         brand=W.QHBoxLayout()
         mark=label("","brandMark")
         mark.setPixmap(G.QPixmap(str(ICON)).scaled(34,34,C.Qt.KeepAspectRatio,C.Qt.SmoothTransformation))
@@ -51,26 +67,42 @@ class MainWindow(W.QMainWindow):
         brand.addWidget(mark)
         brand.addWidget(label("StudyOS","brand"),1)
         sl.addLayout(brand)
-        sl.addSpacing(27)
+        sl.addSpacing(14)
         sl.addWidget(label("WORKSPACE","navLabel"))
         self.nav={}
         self.nav_group=W.QButtonGroup(self)
         self.nav_group.setExclusive(True)
         for name in self.subtitles:
+            if name=="Calendar":
+                continue
+            if name=="Flashcards":
+                sl.addSpacing(9)
+                sl.addWidget(label("STUDY TOOLS","navLabel"))
             if name=="Research":
                 sl.addSpacing(12)
-                sl.addWidget(label("KNOWLEDGE","navLabel"))
+                sl.addWidget(label("RESEARCH & WRITING","navLabel"))
             if name=="Settings":
                 sl.addStretch()
-            b=button(name,lambda _checked=False,n=name:self.navigate(n))
+            b=button("Writing Studio" if name=="Writing" else name,lambda _checked=False,n=name:self.navigate(n))
             b.setObjectName("nav")
             b.setCheckable(True)
             self.nav_group.addButton(b)
             self.nav[name]=b
             sl.addWidget(b)
+        self.nav["Calendar"]=self.nav["Planner"]
         sl.addSpacing(9)
         sl.addWidget(label("Local workspace  ·  v"+__version__,"muted"))
-        outer.addWidget(sidebar)
+        nav_scroll = W.QScrollArea()
+        nav_scroll.setObjectName("navigation")
+        nav_scroll.setFrameShape(W.QFrame.NoFrame)
+        nav_scroll.setWidgetResizable(True)
+        nav_scroll.setHorizontalScrollBarPolicy(C.Qt.ScrollBarAlwaysOff)
+        nav_scroll.setFixedWidth(218)
+        sidebar.setMinimumWidth(194)
+        sidebar.setMaximumWidth(218)
+        sl.setSizeConstraint(W.QLayout.SetMinimumSize)
+        nav_scroll.setWidget(sidebar)
+        outer.addWidget(nav_scroll)
         surface=W.QWidget()
         surface.setObjectName("mainSurface")
         content=W.QVBoxLayout(surface)
@@ -81,6 +113,14 @@ class MainWindow(W.QMainWindow):
         header.addWidget(self.title,1)
         self.today=label(C.QDate.currentDate().toString("MMM d, yyyy"),"muted")
         header.addWidget(self.today)
+        self.search6 = action(self,"Search",lambda:find_all(self))
+        self.search6.setToolTip("Find anything in StudyOS  ·  Ctrl+K / Command-K")
+        self.search_key = G.QShortcut(G.QKeySequence("Ctrl+K"),self)
+        self.search_key.activated.connect(self.search6.click)
+        header.addWidget(self.search6)
+        self.sync4 = action(self,"Sync",lambda:open_sync(self),True)
+        self.sync4.setToolTip("Pair or sync a nearby StudyOS workspace")
+        header.addWidget(self.sync4)
         content.addLayout(header)
         self.subtitle=label("","muted",True)
         content.addWidget(self.subtitle)
@@ -91,16 +131,22 @@ class MainWindow(W.QMainWindow):
         self.setCentralWidget(root)
         self.pages={
             "Dashboard":Dashboard(self),
-            "Courses":Courses(self),
+            "Courses":CourseCenter(self),
+            "Documents":Library(self),
             "Assignments":Assignments(self),
+            "StudyBoard":StudyBoard(self),
+            "Planner":Planner(self),
             "Calendar":Calendar(self),
-            "Research":Research(self),
+            "Grades":Grades(self),
+            "Research":ResearchDesk(self),
             "Notes":EditorPage(self,"notes"),
-            "Writing":EditorPage(self,"papers"),
+            "Writing":WritingStudio(self),
             "Flashcards":Flashcards(self),
             "Focus":Focus(self),
             "Settings":Settings(self),
         }
+        settings = self.pages["Settings"]
+        settings.layout.insertWidget(0,action(self,"Local Sync · Devices, invitations and conflicts",lambda:open_sync(self)))
         self.views={}
         for name,p in self.pages.items():
             # Scroll vertically on short laptop screens; keep text editors and tables responsive.
@@ -123,13 +169,13 @@ class MainWindow(W.QMainWindow):
 
     def navigate(self,name):
         if self.current and not self.pages[self.current].flush():
-            self.nav[self.current].setChecked(True)
+            self.nav["Planner" if self.current=="Calendar" else self.current].setChecked(True)
             message(self,"Correct the unsaved title or save error before leaving this page.")
             return
         self.current=name
-        self.title.setText(name)
+        self.title.setText("Writing Studio" if name=="Writing" else name)
         self.subtitle.setText(self.subtitles[name])
-        self.nav[name].setChecked(True)
+        self.nav["Planner" if name=="Calendar" else name].setChecked(True)
         self.stack.setCurrentWidget(self.views[name])
         self.pages[name].refresh()
 
@@ -139,10 +185,16 @@ class MainWindow(W.QMainWindow):
         self.statusBar().showMessage(notice,4000)
 
     def reset_views(self):
+        self.pages["Focus"].reset()
         for p in self.pages.values():
             p.refresh()
 
     def closeEvent(self,event):
+        if self.pages["Focus"].duration:
+            from .ui import confirm
+            if not confirm(self,"Close without logging the open Focus session? Choose No to finish and log it first."):
+                event.ignore()
+                return
         if self.save_all():
             event.accept()
         else:
@@ -157,7 +209,8 @@ def make_application(argv=None):
     a.setApplicationVersion(__version__)
     a.setOrganizationName("PGDevHouse")
     a.setStyle("Fusion")
-    a.setStyleSheet(STYLE)
+    light(a)
+    a.setStyleSheet(STYLE + CSS + DIALOG)
     return a
 
 
@@ -174,4 +227,4 @@ def run(argv=None):
         W.QMessageBox.critical(None,"StudyOS could not start",str(exc))
         return 1
     window.show()
-    return app.exec_()
+    return app.exec()

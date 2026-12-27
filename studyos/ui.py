@@ -9,6 +9,19 @@ from .qt import QtCore as C, QtGui as G, QtWidgets as W
 from .store import COLORS, KINDS, PRIORITY, SOURCE_TYPES, STATUS, apa_reference
 
 Qt = C.Qt
+
+def apply_calendar_preference(store):
+    day = Qt.Monday if store.get_setting("first_day_of_week", "Sunday") == "Monday" else Qt.Sunday
+    app = W.QApplication.instance()
+    app.setProperty("studyosFirstDay", int(day.value) if hasattr(day, "value") else int(day))
+    for widget in app.allWidgets():
+        if isinstance(widget, W.QCalendarWidget):
+            widget.setFirstDayOfWeek(day)
+
+def configure_calendar(widget):
+    value = W.QApplication.instance().property("studyosFirstDay")
+    widget.setFirstDayOfWeek(Qt.Monday if value == 1 else Qt.Sunday)
+
 TODAY = date.today
 COLOR_MAP = {"Teal": "#0e766c", "Blue": "#3066b5", "Purple": "#7656ae", "Orange": "#b86626", "Rose": "#a64869", "Green": "#36754a"}
 
@@ -285,6 +298,7 @@ class AssignmentDialog(FormDialog):
         self.has_due.setChecked(bool(d))
         self.due = W.QDateEdit(C.QDate.fromString(d, "yyyy-MM-dd") if d else C.QDate.currentDate())
         self.due.setCalendarPopup(True)
+        configure_calendar(self.due.calendarWidget())
         self.due.setDisplayFormat("MMM d, yyyy")
         self.due.setEnabled(self.has_due.isChecked())
         self.has_due.toggled.connect(self.due.setEnabled)
@@ -295,13 +309,15 @@ class AssignmentDialog(FormDialog):
         dl.addWidget(self.due, 1)
         self.add("Due date", date_row)
         self.detail = self.add("Instructions / notes", plain(r.get("detail"), "Assignment requirements, rubric or links…"))
-        self.detail.setMinimumHeight(110)
+        self.detail.setMinimumHeight(80)
+        self.rubric = self.add("Rubric",plain(r.get("rubric"),"Grading criteria and points…"))
+        self.rubric.setMinimumHeight(70)
 
     def values(self):
         return {"title":self.title.text(), "course_id":self.course.currentData(), "kind":self.kind.currentText(),
                 "priority":self.priority.currentText(), "status":self.status.currentText(),
                 "due_date":self.due.date().toString("yyyy-MM-dd") if self.has_due.isChecked() else None,
-                "detail":self.detail.toPlainText()}
+                "detail":self.detail.toPlainText(),"rubric":self.rubric.toPlainText()}
 
 
 class LinkFields:
@@ -341,7 +357,7 @@ class AttachmentsDialog(W.QDialog):
         self.resize(570, 400)
         l = W.QVBoxLayout(self)
         l.addWidget(label("Attachments", "sectionTitle"))
-        l.addWidget(label("Files are copied into your local StudyOS database (up to 50 MB each).", "muted", True))
+        l.addWidget(label("Files up to 50 MiB each are copied into StudyOS. Local Sync shares them with paired desktops.", "muted", True))
         self.t = table(["File", "Size", "Added"])
         l.addWidget(self.t, 1)
         row = W.QHBoxLayout()
@@ -633,6 +649,7 @@ class Calendar(Page):
     def __init__(self, main):
         super().__init__(main)
         self.calendar = W.QCalendarWidget()
+        configure_calendar(self.calendar)
         self.calendar.setGridVisible(True)
         self.calendar.setVerticalHeaderFormat(W.QCalendarWidget.NoVerticalHeader)
         self.calendar.setMinimumHeight(290)
@@ -1064,6 +1081,13 @@ class Settings(Page):
     def __init__(self,main):
         super().__init__(main)
         f,l=card()
+        l.addWidget(label("Calendar preferences","sectionTitle"))
+        l.addWidget(label("First day of the week", "muted"))
+        self.week_choice=combo(["Sunday","Monday"], self.store.get_setting("first_day_of_week", "Sunday"))
+        self.week_choice.currentTextChanged.connect(self.save_week_choice)
+        l.addWidget(self.week_choice)
+        self.layout.addWidget(f)
+        f,l=card()
         l.addWidget(label("Local data","sectionTitle"))
         l.addWidget(label("Your courses and files are stored locally. No account or internet connection is required.", "muted",True))
         path=line(value=str(self.store.path))
@@ -1071,15 +1095,18 @@ class Settings(Page):
         l.addWidget(path)
         row=W.QHBoxLayout()
         row.addWidget(button("Copy data path",lambda:W.QApplication.clipboard().setText(str(self.store.path))))
+        guide = Path(__file__).resolve().parent.parent/"StudyOS-Guide.html"
+        row.addWidget(button("Open user guide",lambda:G.QDesktopServices.openUrl(C.QUrl.fromLocalFile(str(guide)))))
         row.addStretch()
         l.addLayout(row)
         self.layout.addWidget(f)
         f,l=card()
         l.addWidget(label("Backup and restore","sectionTitle"))
-        l.addWidget(label("Create a complete portable database backup, including attachments. Keep a copy outside this laptop.", "muted",True))
+        l.addWidget(label("Back up coursework, all documents, research PDFs, attachments, settings and draft history. Keep the backup in a safe place. Pairing keys stay on this computer.", "muted",True))
         row=W.QHBoxLayout()
         row.addWidget(button("Create backup",self.backup,True))
         row.addWidget(button("Restore backup",self.restore))
+        row.addWidget(button("Show backups folder",lambda:G.QDesktopServices.openUrl(C.QUrl.fromLocalFile(str(self.store.path.parent)))))
         row.addStretch()
         l.addLayout(row)
         self.layout.addWidget(f)
@@ -1090,6 +1117,17 @@ class Settings(Page):
         self.layout.addWidget(f)
         self.layout.addStretch(1)
 
+    def refresh(self):
+        self.week_choice.blockSignals(True)
+        self.week_choice.setCurrentText(self.store.get_setting("first_day_of_week", "Sunday"))
+        self.week_choice.blockSignals(False)
+        apply_calendar_preference(self.store)
+
+    def save_week_choice(self, value):
+        self.store.set_setting("first_day_of_week", value)
+        apply_calendar_preference(self.store)
+        self.main.pages["Planner"].draw()
+
     def backup(self):
         if not self.main.save_all():
             message(self,"Correct unsaved edits first.");return
@@ -1099,6 +1137,9 @@ class Settings(Page):
                 message(self,"Backup saved successfully.")
 
     def restore(self):
+        if self.main.pages["Focus"].duration:
+            message(self,"Please finish or reset the current Focus session before restoring.")
+            return
         if not self.main.save_all():
             message(self,"Correct unsaved edits first.");return
         path,_=W.QFileDialog.getOpenFileName(self,"Restore StudyOS backup","","StudyOS database (*.sqlite3);;All files (*)")

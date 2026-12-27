@@ -5,6 +5,7 @@ import csv
 import os
 import shutil
 import sqlite3
+from . import schema, writing
 import tempfile
 from contextlib import contextmanager
 from datetime import date, datetime
@@ -67,12 +68,12 @@ CREATE INDEX IF NOT EXISTS idx_papers_assignment ON papers(assignment_id);
 CREATE INDEX IF NOT EXISTS idx_attachments_assignment ON attachments(assignment_id);
 """
 FIELDS = {
-    "courses": {"code", "name", "instructor", "term", "color", "detail"},
-    "assignments": {"course_id", "title", "kind", "due_date", "status", "priority", "detail"},
-    "notes": {"course_id", "assignment_id", "title", "body", "tags", "updated_at"},
+    "courses": {"code", "name", "instructor", "term", "color", "detail","email","phone","hours","office","term_id"},
+    "assignments": {"course_id", "title", "kind", "due_date", "status", "priority", "detail","rubric"},
+    "notes": {"course_id", "assignment_id", "title", "body", "tags", "updated_at","module_id"},
     "sources": {"course_id", "assignment_id", "title", "source_type", "author", "year", "publisher",
                 "journal", "volume_issue", "pages", "url", "doi", "tags", "notes", "updated_at"},
-    "papers": {"course_id", "assignment_id", "title", "outline", "draft", "updated_at"},
+    "papers": {"course_id", "assignment_id", "title", "outline", "draft", "updated_at", *writing.COLUMNS},
 }
 TABLES = set(FIELDS) | {"attachments", "settings"}
 
@@ -117,9 +118,11 @@ class Store:
     def connection(self):
         con = sqlite3.connect(self.path, timeout=8)
         con.row_factory = sqlite3.Row
-        con.execute("PRAGMA foreign_keys = ON")
+        schema.configure(con)
         try:
             yield con
+            if con.in_transaction and con.execute("PRAGMA user_version").fetchone()[0]==schema.VERSION:
+                con.execute("UPDATE attachments SET sha256=study_digest(content) WHERE sha256=''")
             con.commit()
         except Exception:
             con.rollback()
@@ -128,12 +131,7 @@ class Store:
             con.close()
 
     def initialize(self):
-        with self.connection() as con:
-            version = con.execute("PRAGMA user_version").fetchone()[0]
-            if version > 2:
-                raise ValueError("This database needs a newer version of StudyOS.")
-            con.executescript(SCHEMA)
-            con.execute("PRAGMA user_version = 2")
+        schema.initialize(self, SCHEMA)
 
     def _table(self, table):
         if table not in FIELDS:
@@ -166,6 +164,8 @@ class Store:
         if ("name" if table == "courses" else "title") not in data:
             raise ValueError("A name or title is required.")
         with self.connection() as con:
+            if table=="papers":
+                return writing.save(con,data,label="Created")["id"]
             cur = con.execute(f"INSERT INTO {table} ({','.join(keys)}) VALUES ({','.join('?' for _ in keys)})", list(data.values()))
             return cur.lastrowid
 
@@ -174,6 +174,12 @@ class Store:
         if not data:
             return
         with self.connection() as con:
+            if table=="papers":
+                writing.save(con,data,record_id)
+                return
+            if table=="notes" and "course_id" in data:
+                con.execute("""UPDATE notes SET module_id=NULL WHERE id=? AND module_id IS NOT NULL
+                          AND course_id IS NOT ?""",(record_id,data["course_id"]))
             cur = con.execute(f"UPDATE {table} SET {','.join(k+'=?' for k in data)} WHERE id=?", [*data.values(), record_id])
             if cur.rowcount != 1:
                 raise ValueError("Record no longer exists.")
@@ -256,10 +262,14 @@ class Store:
             )]
 
     def export_attachment(self, attachment_id, path):
+        if Path(path).resolve()==self.path.resolve():
+            raise ValueError("Choose a different destination.")
         with self.connection() as con:
             data = con.execute("SELECT content FROM attachments WHERE id=?", (attachment_id,)).fetchone()
             if not data:
                 raise ValueError("Attachment no longer exists.")
+            if not con.execute("SELECT 1 FROM attachments WHERE id=? AND sha256=study_digest(content) AND size=length(content)",(attachment_id,)).fetchone():
+                raise ValueError("Attachment failed integrity verification.")
             Path(path).write_bytes(data["content"])
 
     def delete_attachment(self, attachment_id):
@@ -275,7 +285,7 @@ class Store:
         with self.connection() as con:
             con.execute("INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (key, str(value)))
 
-    def backup(self, path):
+    def backup(self, path, verify=True):
         dest = Path(path)
         if dest.resolve() == self.path.resolve():
             raise ValueError("Choose a different backup location.")
@@ -287,6 +297,10 @@ class Store:
                 target = sqlite3.connect(tmp)
                 try:
                     source.backup(target)
+                    if verify and target.execute("PRAGMA user_version").fetchone()[0]==schema.VERSION:
+                        schema.configure(target)
+                        schema.validate(target,schema.VERSION)
+                        schema.verify_files(target)
                 finally:
                     target.close()
             os.replace(tmp, dest)
@@ -304,26 +318,11 @@ class Store:
         os.close(fd)
         try:
             shutil.copyfile(path, tmp)
-            con = sqlite3.connect(tmp)
-            try:
-                names = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-                version = con.execute("PRAGMA user_version").fetchone()[0]
-                if version not in (1, 2) or not TABLES.issubset(names) or (version == 2 and not {"flashcards", "study_sessions"}.issubset(names)):
-                    raise ValueError("This is not a compatible StudyOS backup.")
-                if con.execute("PRAGMA quick_check").fetchone()[0] != "ok":
-                    raise ValueError("The backup failed its integrity check.")
-                if con.execute("PRAGMA foreign_key_check").fetchone():
-                    raise ValueError("The backup has invalid links.")
-                for table, fields in (FIELDS | ({"flashcards": {"course_id", "front", "back", "due", "interval"}, "study_sessions": {"course_id", "day", "seconds"}} if version == 2 else {})).items():
-                    columns = {r[1] for r in con.execute(f"PRAGMA table_info({table})")}
-                    if not (fields | {"id"}).issubset(columns):
-                        raise ValueError(f"Invalid backup schema: {table}")
-            finally:
-                con.close()
+            schema.prepare_restore(tmp, SCHEMA)
             safety = self.path.with_name("pre-restore-" + datetime.now().strftime("%Y%m%d-%H%M%S-%f") + ".sqlite3")
-            self.backup(safety)
+            self.backup(safety,verify=False)
             os.replace(tmp, self.path)
-            self.initialize()
+            self.__dict__.pop("_file_text",None)
             return safety
         finally:
             if os.path.exists(tmp):

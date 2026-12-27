@@ -1,0 +1,42 @@
+# StudyOS v6 local data exchange
+
+## Scope
+
+The v3 local identity journal continues to track changes. The LAN protocol StudyOS-LAN-6/1 uses stable UUIDs, per-peer agreed record digests and deletion markers. Each exchange includes a complete digest manifest. Only new, modified, deleted or conflicting record bodies cross the network. Unchanged records still cost a digest entry. Preferences and local device credentials are excluded. Frames use a four-byte unsigned big-endian length and JSON in UTF-8, limited to 32 MiB each. The manifest limit is 50,000 records per workspace. Large transfers require future batching.
+
+Each body consists of the entity name followed by a field object or null for deletion. Local foreign keys become UUID fields. Standard columns use shared identifiers derived from the four statuses. Inserts allocate new local keys before references are resolved. No peer-supplied SQL or filesystem paths are executed.
+
+## Privacy and availability
+
+The user chooses a private IPv4 interface. Listening is opt-in during a foreground modal session. Discovery advertises a pseudonymous device identifier and port via _studyos._tcp.local. Discovery is only a connection hint. Manual addressing still requires authentication. Keep this feature on trusted networks. No cloud account or server is involved.
+
+Each workspace has a local TLS identity outside the database, adjacent to the database in a hidden .local-sync folder. The invitation contains a certificate fingerprint prefix and a random single-use secret. The joining device checks that prefix before transmitting the secret over TLS. After pairing both peers store the complete public certificates. Sync requires mutual TLS and a match with the stored certificate. Each pairing code has a three-minute lifetime and at most five attempts. Keep the invitation private, including copied text, photos and screenshots. The local key is stored unencrypted in a private file protected by OS permissions. Never include it in a release. Database backups and before-sync copies contain personal data and are unencrypted. Certificate renewal is manual in this first version. The generated certificate lasts two years. A lost identity needs fresh pairing.
+
+## Consistency
+
+The client and server independently compare their manifests and check the change lists. The client validates and rolls back a trial merge before transmitting its batch. The server then commits its local transaction and acknowledges. The client commits its own transaction only after that reply. Before a network exchange with changed records each peer makes a verified before-sync database backup. It checks for a changed local snapshot and validates links and content before commit. Restoring a database resets per-peer baselines and choices. Trust files remain device-local.
+
+Each side commits independently. If a connection breaks between commits, another sync reconciles the remaining changes. An ambiguous baseline, edit versus deletion or competing edits require explicit review. Choices bind to both exact record digests and expire when a record changes. The app pauses the whole batch for unresolved conflicts. A separately created column or category with a colliding name may need manual renaming. Records entered independently on two machines have distinct IDs. No title-based automatic merge is attempted. WAN relay and automatic background sync are disabled.
+
+## Implementation references
+
+- [Python TLS contexts and peer certificates](https://docs.python.org/3/library/ssl.html)
+- [Cryptography certificate builder](https://cryptography.io/en/stable/x509/reference/)
+- [Zeroconf discovery API](https://python-zeroconf.readthedocs.io/en/stable/api.html)
+- [Qt color roles](https://doc.qt.io/qt-6/qpalette.html)
+
+## Writing Studio
+
+Each paper has a stable UUID. Its course and assignment use the existing portable links. The editable manuscript consists of paragraph types and text runs with emphasis flags and optional inline citation IDs. A plain representation supports search. Citation IDs address a paper-local map of source metadata and locators. Library references use source UUIDs. No file paths or executable markup are needed to render a draft.
+
+A successful changed save creates a separate revision in the same database transaction. It contains the paper content and citation snapshots in compressed JSON with a timestamp and label. Each revision links to its paper through its portable UUID during sync. Restoring appends another revision. Archiving leaves revisions available. Backups and database contents remain unencrypted on disk.
+
+Competing changes pause the exchange. Each side keeps its own paper and the reviewed pair until resolution. A Keep both decision creates a separate local paper from the other version and records a preference for the current original. The next successful sync shares that copy and the individual revisions from both devices. Clearing a choice does not remove an already saved independent copy.
+
+## File contents
+
+Assignments, research PDFs and library files send their name, parent links, size and SHA-256 hash in the authenticated manifest exchange. Raw bytes follow the metadata frame on the same TLS connection, ordered by record UUID, in chunks of up to 256 KiB. The file limit is 50 MiB per item. File contents are excluded from JSON and from conflict descriptions.
+
+A receiving peer validates the metadata first. It stages files in a private temporary directory, uses UUIDs as temporary filenames and checks the exact byte count and digest. It rechecks bytes before writing the transaction, uses remapped local keys, and verifies file integrity before commit. A failed transfer can be retried with Sync now. There is no partial-file resume. Retain enough free space for backups, staged files and SQLite transactions. Automatic backups accumulate until the user removes them.
+
+The full workspace backup includes database-resident settings, learning logs, file contents and revisions. Restoring clears old agreement digests and unresolved choices. Keys and trust records are kept separately on each desktop.

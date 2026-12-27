@@ -1,93 +1,116 @@
-# StudyOS v0.2.0
+# StudyOS v0.6.0 | Course & Document Management
 
-A local-first academic workspace by PGDevHouse. Built with Python, PySide6 and SQLite. This is a clean source project, not a signed installer or compiled macOS/Windows application.
+Open [the illustrated offline user guide](StudyOS-Guide.html) or use Settings → Open user guide for step-by-step instructions for Writing Studio and this release.
 
-## Get started on macOS
+## Install on Patrick’s Mac
 
-1. Extract the ZIP and open the StudyOS folder.
-2. Install Python 3.10 or newer (3.11 or 3.12 recommended) if you do not already have it.
-3. Open Terminal in the extracted folder and run:
+1. In the current app, make a database backup under Settings. Keep it outside the code folder. Quit StudyOS on both computers.
+2. Save the release ZIP in ~/Pat/Downloads/Code. Keep the original filename. The installer uses the existing project at ~/Pat/Code/StudyOS.
+3. Paste this entire block into Terminal. It stops if extraction, testing or installation fails.
 
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-python main.py
-```
+    (
+      set -e
+      cd "$HOME/Pat/Downloads/Code"
+      stage="$(mktemp -d)"
+      unzip -q StudyOS-v0.6.0.zip -d "$stage"
+      python3 "$stage/StudyOS/install_mac.py"
+      cd "$HOME/Pat/Code/StudyOS"
+      bash run_mac.command
+    )
 
-After the first setup, you can use `./run_mac.command` in Terminal or double-click the command file if macOS permits it. If necessary, run `chmod +x run_mac.command` first. The launcher creates a project-local virtual environment and installs PySide6 if missing. Initial installation requires internet access; StudyOS itself works offline.
+The installer checks the files against the release manifest and runs the tests on temporary data before copying the code. It uses the existing project’s virtual environment when compatible. Allow internet access for first-time package installation. The installer can run with Python 3.9.6. If the app dependencies cannot install with the system Python, install Python 3.12 from python.org, reopen Terminal and repeat the block.
 
-## Windows
+The installer backs up changed source files under ~/Pat/Code/StudyOS-source-backups. It preserves Git history, extra files and custom ignore entries. Compare local source customizations to that backup before committing. The installer and its release manifest stay in the extracted folder. They are unnecessary after installation.
 
-Install Python 3.10 or newer, extract the ZIP, then double-click `run_windows.bat`. Or run these commands in Command Prompt from the extracted folder:
+Data stays in your normal StudyOS application data directory. First launch migrates older databases to schema 6 and writes a before-v6 backup beside the database. The new schema requires v0.6.0. To roll back, quit the app and restore both the prior source files and a pre-upgrade database using the previous app. Keep a separate copy of newer work.
 
-```bat
-py -3 -m venv .venv
-.venv\Scripts\python.exe -m pip install -r requirements.txt
-.venv\Scripts\python.exe main.py
-```
+For a fresh installation extract the whole folder and run bash run_mac.command on macOS or run_windows.bat on Windows. From your installed folder, add --check to run tests. For a temporary practice workspace on Mac, use the command below.
 
-Keep the source folder while using the scripts. The workspace database is stored separately from it.
+    bash run_mac.command --data-dir "$(mktemp -d)"
 
-## First-week workflow
+## Set up a course in v0.6.0
 
-1. **Courses:** Create your classes. Add course codes, terms, instructors and syllabus notes.
-2. **Assignments:** Add upcoming readings, quizzes, discussions and papers; set course, due date, priority and status. Select an assignment and use **Files** to store rubrics or instructions (50 MB per file).
-3. **Dashboard:** Monitor open assignments, seven-day deadlines and overdue work.
-4. **Calendar:** Select a day to see its assignments and add new deadlines.
-5. **Research:** Store sources and research notes. Link each source to a course and optionally an assignment; filter by either. Copy a basic APA-style reference or all visible reference drafts.
-6. **Notes:** Create lecture notes, tag them and link them to assignments. Edits autosave after a short delay or when navigating away.
-7. **Writing:** Create a paper with an outline and draft, linked to a course and optionally an assignment. Export your writing as Markdown or plain text.
-8. **Settings:** Create a backup before significant changes, export assignments to CSV, or restore a compatible backup.
+1. Use Courses → Terms to create or date a term. On the Courses page, select + New course or Edit course, choose a term and record instructor contacts and office hours.
+2. Choose Overview → Import syllabus. Check the year for short dates. Review the editable suggestions and check only the deadlines you need. Add missing rows manually. Unchecked rows stay out of Assignments. No OCR is included.
+3. Add a weekly module and choose Lecture notes to open its persistent note in Notes. In Reading, add a book or chapter, set the total pages and update progress as you go. Reading dates are tracked here. Use an assignment for a deadline in Planner.
+4. Save grading criteria under Assignments → Edit → Rubric or on the StudyBoard card. View those instructions beside a linked paper in Writing Studio → Brief.
+5. Documents lists uploaded files, research PDFs and assignment attachments. Select a row to preview. Use Save as to export the original. Search or Command-K searches the workspace, including up to 500,000 readable characters per supported file. File previews cover PDFs, common images, text and DOCX text or tables.
+6. Planner → Calendar files imports checked iCalendar events or exports deadlines and study sessions. Recurring, cancelled and unsupported entries are skipped. Repeat imports skip known IDs. This is a snapshot file exchange.
+7. In Settings, use Create backup for a complete local database copy. Show backups folder locates the automatic copies. Restore backup verifies the database and files before replacing your workspace. Keys and pairing permissions are local to each installation.
 
-## Storage and privacy
+## A first paper in five minutes
 
-The program uses a local SQLite file in Qt's per-user application data location. The exact path appears under Settings. No external service, AI, account, cloud sync or network call is needed for normal operation. The database is **not encrypted**, so protect your device and backups if they contain private research or coursework.
+1. Open Writing Studio → + New paper. Choose Blank, Essay, Research paper or Lab report. Choose a course and assignment, set a word goal, and give your draft a title. Templates add headings to the manuscript and prompts to the private outline. Edit or remove them as needed.
+2. Use the paragraph menu for headings, body, bullets and numbering. Select text and use B, I or U. The Mac shortcuts are Command-B, Command-I and Command-U. Use the curved arrows to undo or redo. Pasting brings in plain text. The draft count includes headings and in-text citations. It excludes the title, reference page and planning notes.
+3. Use Outline for planning and the word target. Brief shows the linked assignment’s description, checklist, notes and links. Paste your rubric and any extra instructions into the fields below. Update the original assignment from Assignments. Drag the divider to resize the panels or choose Hide panel to concentrate.
+4. Use Research to search sources or cards while you write. Select a result, place the cursor in your draft, optionally enter a page, then click Insert citation. Insert card text copies the card body. Add quotation marks where necessary and insert the citation separately. A card needs a linked source to cite it.
+5. Open References to switch between APA 7, MLA 9 and IEEE. Sources are listed once. IEEE follows first appearance. A citation is a single field. Delete it and insert it again to change a locator. Ordinary text typed or pasted by hand is not tracked as a citation. Refresh from library updates saved citation metadata from sources still present. Deleted sources keep the details captured in the draft.
+6. Watch for Saved after pausing for about a second. Command-S saves immediately. Navigation, Sync and closing the app also flush pending changes. A blank title blocks saving until corrected. Each changed save creates a compressed revision. Options → Name this revision adds a named milestone. History previews a revision and lets you restore it or make a new draft. Restoring keeps the current course and assignment links. Earlier drafts remain in History.
+7. Options → Duplicate draft creates an independent paper. Archive paper moves a paper and its history out of the picker. Browse → Archived → Open paper brings it back. Browse also searches titles, outlines and manuscript text.
+8. Export creates a DOCX, PDF, Markdown or UTF-8 plain-text copy of the saved title, body and cited references. DOCX and PDF start references on a new page. Markdown and text add a final section. Instructions, rubric and outline stay private to the workspace and paired devices. Check the finished document against your course requirements. Citation styles format the citations and references. They do not enforce every institution’s page layout.
 
-To use a separate workspace, pass an alternate directory, e.g.:
+## Sync and compare drafts
 
-```bash
-python main.py --data-dir "$HOME/Documents/StudyOS-test"
-```
+Update both desktops to v0.6.0 before syncing. If a draft existed before upgrading it gets an initial revision. The first sync includes papers and their histories, including archived work. Only use trusted devices. A device that already has an independently created paper with the same title will keep its own separate paper.
 
-Backups are SQLite files containing all data and stored assignment attachments. Save a backup somewhere other than this laptop (for example an external drive or a trusted storage provider). Restore verifies the backup and creates a safety copy of the previous database before replacing it.
+If both sides edit the same paper between syncs, open Sync → Conflicts on one device and compare the text. Use Keep both drafts for manual merging. It immediately makes an independent copy of the other paper, retaining the local paper as the shared original. Resolve any other conflicts and sync again. You can now open each paper from Browse, copy the sections you need into one version, and archive the extra draft. Choosing a single winner instead also preserves both saved histories for the shared paper after sync. A later edit invalidates a pending choice. Closing an unresolved conflict keeps both originals intact.
 
-Deleting a course removes its classification but preserves associated assignments, notes, sources and papers. Deleting an assignment removes its stored attachments, while notes, sources and papers remain available. Delete and restore actions require confirmation.
+The tests exercise two temporary desktops over encrypted loopback. Real Wi-Fi discovery, firewalls and device-specific appearance need testing on your computers. This is desktop-to-desktop sync. This release has no Android client. File content transfers separately, up to 50 MiB per file. Sync currently has a 32 MiB metadata limit per message and 50,000 records per workspace. Large histories can reach these limits. Keep regular backups and export important drafts separately.
 
-Citation drafts are generated from your own metadata. They are plain text, not guaranteed publication-ready APA formatting. Verify author ordering, dates, capitalization, italics, URLs and assignment instructions before handing in academic work.
+## Research workflow
 
-## Project layout
+1. Open Research → Sources → + Source. Use Family, Given for people. Separate multiple authors with a semicolon. Enclose an organization in braces, such as {Example Institute}. Record the year, DOI or URL and any publication details. A full publication date overrides the year. Use YYYY-MM-DD for full dates.
+2. Under Evaluation, record your own credibility rating, reasons and notes. Search covers titles, authors, tags and notes. Choose Duplicates in the rating filter to check possible matches. Matching uses normalized DOI or URL and similar title, author and year fields. Review the results yourself before deleting a source. The original filters are still under Classic filters.
+3. Attach PDFs to a saved source with PDFs → Attach. Save as exports a copy. The app checks the file header, limits each file to 50 MB and rejects identical PDFs on the same source. It does not scan for malicious content. PDF bytes are in local database backups. Remove them before deleting a source.
+4. Select a source and choose + Research card. Enter a quote, finding, question, idea or paraphrase. Keep your interpretation in Annotation. Link the card to a StudyBoard project. Drag it from Collect through Evaluate to Use in draft, or edit the stage directly. The research board's project selector and text filter control the Markdown card export.
+5. Under Citations, choose all sources, the filtered library or sources for visible research cards. Check the entries to include. Use the page field for a quote. For IEEE, drag the checked sources into the order you first cite them. Recheck numbering after you change the selection. Selection, order and citation locators are session controls. Card locators are saved.
+6. Use Copy in-text, Copy list or Export. HTML preserves italics. Plain text is portable. JSON includes selected source metadata, citations, cards and notes. PDFs stay separate. Review the generated draft against the course requirements, especially author names, title capitalization, special source types, abbreviated journal titles, dates, volume and issue. Webpage, book and journal article are the supported common formats. Other uses the webpage template.
 
-```text
-main.py                  Launch
-studyos/
-  app.py                 Application shell
-  ui.py                  Screens and dialogs
-  store.py               Data model, persistence, references and backup
-  qt.py                  PySide6 binding, optional PySide2 fallback
-tests/
-  test_store.py          Data tests
-  test_ui.py             Offscreen UI workflow tests
-requirements.txt
-run_mac.command
-run_windows.bat
-ROADMAP.md
-```
+## Local Sync on two computers
 
-## Tests
+Use two v0.6.0 desktop workspaces. This release includes no Android client. Try temporary data first.
 
-```bash
-python -m unittest discover -s tests -v
-```
+1. Save edits and finish any running Focus session. On both computers choose Sync in the header or Settings → Local Sync. Pick the IPv4 address for your own Wi-Fi on each machine. Select Start listening on each. Allow local network access if prompted. Keep both windows open.
+2. On the first device select Pair → Create invitation. Keep the code and QR private. On the second, pick the first device from Nearby or enter its displayed IP and port in Pair. Enter the code or paste the scanned invitation. You may also load an invitation QR image. Select Pair. Invitations expire after three minutes or one use.
+3. Verify each device name on the other computer. A pairing does not transfer coursework by itself. On one computer choose the trusted device and press Sync now. The other computer must still be listening. The displayed address can change between sessions. When discovery fails, use the current IP and port. A network that prevents direct connections may require a different trusted network.
+4. If a conflict appears, compare the copies. Save any text you need before choosing a version. Resolve each on one computer and sync again. No pending changes are applied while conflicts remain. If both devices made opposite choices, clear both choices and decide on one device. If a project or column collides with a separately created item, rename it on one device before retrying.
+5. Sync once more. With no changes, the sent and received record counts should be zero. Close the window to stop listening. Forget revokes the selected local trust entry. Forget on both computers when retiring a device.
 
-The data tests use temporary databases, and the interface tests use an offscreen Qt platform. No sample coursework or test records are included in your actual workspace.
+Included records are courses, assignments, grade settings, categories, recurrence groups, study plans, columns, projects, notes, sources, research cards, papers and revisions. The exchange includes terms, modules, readings, syllabi, course documents, assignment files and research PDFs. Changes and deletions are shared. Flashcards and learning logs stay local. On transfer failure, reconnect and choose Sync now again. Files retry from the beginning. Both desktops back up automatically before exchanging changed work.
 
-The available validation environment used a compatible PySide2 Qt runtime because PySide6 was unavailable there. The intended launcher uses PySide6; test startup and appearance on your Mac before relying on it for coursework. A commercial packaging and cross-platform release pass is still required.
+Never copy the private device folder to another computer. Database backups preserve record IDs. If you need to seed a second workspace containing the same work, restore a current backup into a new empty workspace instead of importing the same work separately. Independently created records have different IDs.
 
-## Updating from 0.1.0
+## Practice with two local windows
 
-Back up in Settings, close StudyOS, and extract this release into a separate folder. Run the launcher or reuse your existing source folder by copying the new source files over it. Do not delete your application data. The SQLite schema upgrades automatically. Older backups can be restored and upgraded. Do not open an upgraded database in 0.1.0.
+From two separate Terminal tabs run these commands, one per tab, from ~/Pat/Code/StudyOS. Each creates an empty practice workspace in a temporary folder.
 
-Flashcards: select a course, enter a question and answer, add, then Review due. Reveal before rating. Again schedules today; Remembered doubles the interval from one day up to 365 days.
-Focus: choose a course and duration, start, pause/resume or finish and log. Completed timers log automatically. Reset discards the unfinished session. Keep the application running during a session.
-Icon: PNG, ICO and ICNS are included; the running Qt application and sidebar use the PNG. A standalone macOS Dock/Finder app icon requires future app packaging.
+    bash run_mac.command --data-dir "$(mktemp -d)"
+
+In both windows choose 127.0.0.1 on the Sync screen. Use manual IP and port for this test. Add a sample note in one workspace and a source in the other. Verify both appear on each side, then change the same note differently in each and verify the conflict. A test on one computer cannot verify Wi-Fi discovery, firewalls or a different operating system.
+
+## Release checklist
+
+- Reopen both assignment forms and verify contrast in dark appearance.
+- Open an older database copy and verify assignments, projects, notes, sources, attachments and grades.
+- Save a journal article, check duplicate detection, add an annotated evidence card, switch projects and reopen.
+- Compare all three formats against class examples. Check in-text page numbers, IEEE order and file exports.
+- Back up, restore and check the PDF contents. Test real network pairing with sample data, a reconnect, an edit, a conflict, deletion and Forget.
+- Review the Git diff and keep all device keys, personal data and backups outside commits.
+
+## Optional Git checkpoint
+
+After testing, review the changed files and commit only the release files you intend to keep. The installer leaves Git operations to you.
+
+    git status --short
+    git diff --stat
+    git add -- .gitignore README.md ROADMAP.md CHANGELOG.md SYNC_MODEL.md StudyOS-Guide.html requirements.txt run_mac.command run_windows.bat studyos/__init__.py studyos/app.py studyos/store.py studyos/schema.py studyos/lan.py studyos/exchange.py studyos/sync_ui.py studyos/academic.py studyos/board.py studyos/courses6.py studyos/calendar6.py studyos/library6.py studyos/materials.py studyos/ui.py studyos/planner.py studyos/research4.py studyos/studio.py tests/test_v3.py tests/test_v4.py tests/test_studio.py tests/test_management.py
+    git diff --cached --stat
+    git commit -m "Add term and course management, document previews, calendar files and verified attachment sync"
+    git tag -a v0.6.0 -m "StudyOS Course and Document Management"
+
+## Formatting references
+
+- [APA online media examples](https://owl.purdue.edu/owl/research_and_citation/apa_style/apa_formatting_and_style_guide/reference_list_online_media.html)
+- [MLA online works](https://style.mla.org/works-cited/citations-by-format/online-works/)
+- [MLA in-text citations](https://style.mla.org/in-text-citations-overview/)
+- [IEEE editorial style](https://journals.ieeeauthorcenter.ieee.org/wp-content/uploads/sites/7/IEEE-Editorial-Style-Manual-for-Authors.pdf)

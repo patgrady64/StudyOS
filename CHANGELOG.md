@@ -1,3 +1,39 @@
+# v0.6.0 · Course & Document Management
+
+- Added academic terms, course contacts and office hours, modules, linked lecture notes, reading progress and assignment rubrics.
+- Added reviewed syllabus extraction, document organization, local previews and workspace search with Command-K.
+- Added iCalendar import and export through Planner.
+- Extended Local Sync to assignment files, source PDFs and library documents. Added automatic backups on both peers, chunked transfers, SHA-256 verification and retry after interruptions.
+- Added schema 6, preserving older work and backfilling terms and PDF identities. Included an illustrated guide and 14 new tests.
+
+# v0.5.0 · Writing Studio
+
+- Added a rich text editor, outline, academic templates, draft picker, word goals, instructions, rubric, autosave, milestones, history and archiving.
+- Connected evidence cards and sources in a split view. Added citation insertion, style switching, reference pages and DOCX, PDF, Markdown and plain-text exports.
+- Migrated existing papers in place with an initial revision and a pre-upgrade database backup.
+- Added two-way paper and revision sync, conflict comparison and Keep both drafts. Restricted systems can still use a local test address when adapter discovery is unavailable.
+- Added 17 temporary-workspace tests covering migration, recovery, drafting, citations, export and encrypted sync.
+
+# v0.4.0 · Research & Citations
+
+- Fixed the dark background and low-contrast text in assignment forms. Added explicit light surfaces, dark foregrounds and selection colors.
+- Added research source evaluation, metadata matching, local PDFs, annotations, evidence cards and project boards.
+- Added APA 7, MLA 9 and IEEE citation drafts, rich clipboard text and HTML, Markdown, text and JSON exports.
+- Added desktop Local Sync with opt-in discovery, manual addressing, expiring code and QR pairing, trusted certificates, selective record exchange and conflict review.
+- Added schema 4 and temporary-workspace tests for migrations, dialog contrast, pairing, TLS, edits, retries, duplicate prevention and local attachments.
+
+
+# StudyOS v0.3.0 · Academic Planning & StudyBoard
+
+- One assignment across master, course and optional project boards, with custom columns, ordering, checklists, archive, search and filters.
+- Integrated daily, weekly and monthly planner, scheduled study blocks and repeated assignments.
+- Course settings, scores, category weights, GPA, target and hypothetical grades.
+- Manual and Focus time per assignment. Scrollable sidebar and interpreter detection for macOS and Windows.
+- Schema v3, transactional migration, pre-upgrade database copy, portable identities, local journal, tombstones and attachment hashes. See SYNC_MODEL.md.
+- This release contains local foundations only. Device pairing and Wi-Fi exchange are future work.
+
+## Earlier releases
+
 # 0.2.0
 - Added flashcards and basic spaced repetition.
 - Added focus timer and local study session history.

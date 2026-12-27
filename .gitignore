@@ -45,3 +45,27 @@ dist/
 *.log
 *.tmp
 *.zip
+
+# StudyOS local data
+.venv*/
+__pycache__/
+*.py[cod]
+*.sqlite*
+*.db*
+*.zip
+.DS_Store
+.env
+backups/
+
+# StudyOS local data
+.venv*/
+__pycache__/
+*.py[cod]
+*.sqlite*
+*.db*
+*.local-sync/
+*.pem
+*.zip
+.DS_Store
+.env
+backups/
