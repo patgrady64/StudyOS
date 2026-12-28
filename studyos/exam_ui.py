@@ -8,6 +8,7 @@ import time
 import uuid
 
 from . import exam as E
+from .appearance import local_style, ink, tokens
 from .qt import QtCore as C, QtWidgets as W
 from .board import action, row, text_label, number, set_key
 from .flashcards import picker, deck_picker, confidence_box
@@ -68,7 +69,7 @@ class Practice(W.QDialog):
         self.bar.setRange(0,len(questions))
         self.bar.setTextVisible(False)
         self.bar.setFixedHeight(7)
-        self.bar.setStyleSheet("QProgressBar{border:0;background:#dbe7ea}QProgressBar::chunk{background:#0e8375}")
+        local_style(self.bar,"QProgressBar{border:0;background:#dbe7ea}QProgressBar::chunk{background:#0e8375}")
         root.addWidget(self.bar)
         body = W.QWidget()
         self.surface = W.QVBoxLayout(body)
@@ -85,7 +86,7 @@ class Practice(W.QDialog):
         for n in range(4):
             radio = AnswerChoice()
             radio.setCursor(C.Qt.PointingHandCursor)
-            radio.setStyleSheet("""
+            local_style(radio,"""
                 QRadioButton {padding:10px; spacing:10px; color:#162536; background:white;
                     border:1px solid #bfccd7; border-radius:7px;}
                 QRadioButton::indicator {width:14px; height:14px; border-radius:8px;
@@ -195,7 +196,7 @@ class Practice(W.QDialog):
         remaining = max(0,self.limit-elapsed) if self.limit else elapsed
         self.clock.setText(length(remaining)+(" left" if self.limit else " elapsed"))
         if self.limit and remaining <= 60 and not self.clock.styleSheet():
-            self.clock.setStyleSheet("color:#9d3c18;")
+            local_style(self.clock,"color:#9d3c18;")
         if self.limit and elapsed>=self.limit:
             self.complete()
 

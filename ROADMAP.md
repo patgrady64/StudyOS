@@ -1,12 +1,18 @@
+# StudyOS roadmap · v0.9.0
+
+Customization & Polish adds themes, keyboard controls, dashboard preferences, notifications, a sample workspace and optional automatic desktop sync. StudyOS continues to work entirely on a single computer.
+
+## Next · v1.0.0
+
+The production milestone in devmap.md covers signed releases and packaging work as applicable, macOS and Windows installers, automated builds, migration tests, release documentation, update notifications and a product page. Physical device and cross-platform sync testing remains ahead. Android has its own roadmap.
+
+## Earlier releases
+
 # StudyOS roadmap · v0.8.0
 
 Academic Intelligence adds time tracking, goals, reports and progress projections. Study sessions, changes to goals and personal history can be exchanged by desktop workspaces. All features work on one Mac. The Android app is a separate future project.
 
-## Next · v0.9.0
 
-See devmap.md for the planned sync, reliability and polish work. Automatic background transfers are outside v0.8.0.
-
-## Earlier releases
 
 # StudyOS roadmap · v0.7.0
 

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 import json
+from .appearance import local_style, ink, tokens
 from .qt import QtCore as C, QtGui as G, QtWidgets as W
 from .ui import (Page, label, line, button, plain, combo, fill_combo, course_label,
                  AttachmentsDialog, message, confirm, guarded, error)
@@ -324,7 +325,7 @@ def tile(r,width):
         x.setText(x.fontMetrics().elidedText(x.text(),C.Qt.ElideRight,width-48))
         x.setMinimumWidth(0)
         if color:
-            x.setStyleSheet("color:"+color+";font-weight:600;")
+            local_style(x,"color:"+color+";font-weight:600;")
         layout.addWidget(x)
     add(course_name(r).upper(),"smallCap",PALETTE.get(r["color"],"#55677e"))
     add(r["title"],"heavy3")

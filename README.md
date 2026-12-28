@@ -1,8 +1,16 @@
-# StudyOS v0.8.0 | Academic Intelligence
+# StudyOS v0.9.0 | Customization & Polish
 
-Open [the illustrated offline user guide](StudyOS-Guide.html) or use Settings → Open user guide for step-by-step instructions for Insights, Exam Prep, Writing Studio and course management.
+Open [the illustrated offline user guide](StudyOS-Guide.html) or use Settings → Workspace → Open user guide for illustrated instructions.
 
 StudyOS works entirely on your Mac. No second device, Android app, account or sync setup is required.
+
+## Get started
+
+- Choose Settings → Appearance. Pick Light or Dark, an accent and 100%, 110%, 125% or 140% text. Select higher contrast for stronger outlines. Use Apply appearance.
+- In Settings → Dashboard, check sections, move them up or down and set the deadline row limit. Save dashboard opens the new arrangement.
+- Press Command+/ on a Mac or Ctrl+/ on Windows for the shortcut editor. The defaults include Command+1 through 5 for Dashboard, Planner, StudyBoard, Focus and Insights. Command+Shift+L switches themes. Choose a field, press a new key combination and save. Clear a field to disable a shortcut.
+- Use Settings → Alerts for the daily deadline summary, overdue work, Focus completion, sync notices, quiet hours and a beep. These alerts appear inside the running app.
+- Settings → Workspace has the welcome tour, example workspace, calendar preferences, backups, restore, user guide and export. Open sample starts a temporary window with three courses and practice material. Its changes disappear on exit. Sync and restore are disabled there. You can also use bash run_mac.command --sample.
 
 ## Install on Patrick’s Mac
 
@@ -14,7 +22,7 @@ StudyOS works entirely on your Mac. No second device, Android app, account or sy
       set -e
       cd "$HOME/Pat/Downloads/Code"
       stage="$(mktemp -d)"
-      unzip -q StudyOS-v0.8.0.zip -d "$stage"
+      unzip -q StudyOS-v0.9.0.zip -d "$stage"
       python3 "$stage/StudyOS/install_mac.py"
       cd "$HOME/Pat/Code/StudyOS"
       bash run_mac.command
@@ -24,7 +32,7 @@ The installer checks the files against the release manifest and runs the tests o
 
 The installer backs up changed source files under ~/Pat/Code/StudyOS-source-backups. It preserves Git history, extra files and custom ignore entries. Compare local source customizations to that backup before committing. The installer and its release manifest stay in the extracted folder. They are unnecessary after installation.
 
-Data stays in your normal StudyOS application data directory. First launch migrates older databases to schema 8 and writes a before-v8 backup beside the database. The new schema requires v0.8.0. To roll back, quit the app and restore both the prior source files and a pre-upgrade database using the previous app. Keep a separate copy of newer work.
+Data stays in your normal StudyOS application data directory. Upgrading from v0.8.0 keeps the same database format. Earlier databases migrate to schema 8, with a before-v8 backup beside the database. To roll back, quit the app and restore both the prior source files and a pre-upgrade database using the previous app. Keep a separate copy of newer work.
 
 For a fresh installation extract the whole folder and run bash run_mac.command on macOS or run_windows.bat on Windows. From your installed folder, add --check to run tests. For a temporary practice workspace on Mac, use the command below.
 
@@ -86,7 +94,7 @@ Use a UTF-8, comma-separated file with front and back plus an optional topic. He
 
 ## Sync and compare drafts
 
-If you choose to sync two desktop installations, each must use v0.8.0. If a draft existed before upgrading it gets an initial revision. The first sync includes papers and their histories, including archived work. Only use trusted devices. A device that already has an independently created paper with the same title will keep its own separate paper.
+The v0.8.0 and v0.9.0 desktop releases use the same sync protocol. If a draft existed before upgrading it gets an initial revision. The first sync includes papers and their histories, including archived work. Only use trusted devices. A device that already has an independently created paper with the same title will keep its own separate paper.
 
 If both sides edit the same paper between syncs, open Sync → Conflicts on one device and compare the text. Use Keep both drafts for manual merging. It immediately makes an independent copy of the other paper, retaining the local paper as the shared original. Resolve any other conflicts and sync again. You can now open each paper from Browse, copy the sections you need into one version, and archive the extra draft. Choosing a single winner instead also preserves both saved histories for the shared paper after sync. A later edit invalidates a pending choice. Closing an unresolved conflict keeps both originals intact.
 
@@ -103,17 +111,26 @@ The tests exercise two temporary desktops over encrypted loopback. Real Wi-Fi di
 
 ## Local Sync on two computers
 
-Skip this section when using StudyOS on one Mac. For optional desktop sync, use two v0.8.0 workspaces on a trusted network. Try temporary data first.
+Skip this section when using StudyOS on one Mac. For optional desktop sync, use paired desktop workspaces on a trusted network. Try temporary data first.
 
-1. Save edits and finish any running Focus session. On both computers choose Sync in the header or Settings → Local Sync. Pick the IPv4 address for your own Wi-Fi on each machine. Select Start listening on each. Allow local network access if prompted. Keep both windows open.
+1. Save edits and finish any running Focus session. On both computers choose Sync in the header or Settings → Workspace → Local Sync. Pick the IPv4 address for your own Wi-Fi on each machine. Select Start listening on each. Allow local network access if prompted. Keep both windows open.
 2. On the first device select Pair → Create invitation. Keep the code and QR private. On the second, pick the first device from Nearby or enter its displayed IP and port in Pair. Enter the code or paste the scanned invitation. You may also load an invitation QR image. Select Pair. Invitations expire after three minutes or one use.
 3. Verify each device name on the other computer. A pairing does not transfer coursework by itself. On one computer choose the trusted device and press Sync now. The other computer must still be listening. The displayed address can change between sessions. When discovery fails, use the current IP and port. A network that prevents direct connections may require a different trusted network.
 4. If a conflict appears, compare the copies. Save any text you need before choosing a version. Resolve each on one computer and sync again. No pending changes are applied while conflicts remain. If both devices made opposite choices, clear both choices and decide on one device. If a project or column collides with a separately created item, rename it on one device before retrying.
-5. Sync once more. With no changes, the sent and received record counts should be zero. Close the window to stop listening. Forget revokes the selected local trust entry. Forget on both computers when retiring a device.
+5. Sync once more. With no changes, the sent and received record counts should be zero. Closing the manual window stops manual listening. A saved automatic schedule resumes when the window closes. Forget revokes the selected local trust entry. Forget on both computers when retiring a device.
 
 Included records are courses, assignments, grade settings, categories, recurrence groups, study plans, columns, projects, notes, sources, research cards, papers and revisions. The exchange includes terms, modules, readings, syllabi, course documents, assignment files and research PDFs. Changes and deletions are shared. Decks, cards, reviews, quiz results and exam records now sync. Study sessions, daily and weekly goal changes, reflections and personal milestones now sync. Reports, streaks and automatic achievements are computed from the shared records. On transfer failure, reconnect and choose Sync now again. Files retry from the beginning. Both desktops back up automatically before exchanging changed work.
 
 Never copy the private device folder to another computer. Database backups preserve record IDs. If you need to seed a second workspace containing the same work, restore a current backup into a new empty workspace instead of importing the same work separately. Independently created records have different IDs.
+
+## Optional scheduled transfers
+
+Under Sync → Devices select a paired workspace. You can give it a nickname, update its address and choose Save device while offline. The pending count compares local records with the last shared version for that peer. Sync → History shows up to 100 local attempts, including failures and conflicts.
+
+1. Complete a manual transfer first. In Sync → Connection on each desktop, choose the private address for that computer at the top, select the other trusted device, enable automatic sync, set minutes and press Save connection. Close Sync and return to Dashboard. Both apps must remain open. Automatic sync includes files and deletions.
+2. Discovery can locate a changed port. Without discovery use fixed ports from 1024 to 65535, then update the address on each side. Select 0 for automatic port selection. On one machine use distinct ports.
+3. StudyOS waits while a dialog, editor for notes or papers, flashcards, Settings or Focus is open, during Focus timers and during unsaved edits. Conflicts need a manual decision and another manual transfer. Use Sync → History to inspect outcomes. A failed attempt will retry at the next eligible interval.
+4. To stop, clear automatic sync and save the connection. Restoring a database or forgetting the selected peer also disables its schedule. No network service runs after StudyOS exits.
 
 ## Practice with two local windows
 
@@ -140,14 +157,7 @@ After testing, review the changed files and commit only the release files you in
 
     git status --short
     git diff --stat
-    git add -- README.md ROADMAP.md CHANGELOG.md SYNC_MODEL.md StudyOS-Guide.html run_mac.command studyos/__init__.py studyos/app.py studyos/calendar6.py studyos/exchange.py studyos/grades.py studyos/insights.py studyos/insights_ui.py studyos/schema.py studyos/store.py studyos/study.py studyos/ui.py tests/test_exam.py tests/test_insights.py tests/test_management.py tests/test_studio.py tests/test_v3.py tests/test_v4.py
+    git add -- README.md ROADMAP.md CHANGELOG.md SYNC_MODEL.md StudyOS-Guide.html run_mac.command studyos/__init__.py studyos/app.py studyos/appearance.py studyos/automatic.py studyos/board.py studyos/calendar6.py studyos/courses6.py studyos/customize.py studyos/exam_ui.py studyos/exchange.py studyos/insights_ui.py studyos/lan.py studyos/library6.py studyos/planner.py studyos/studio.py studyos/study.py studyos/sync_state.py studyos/sync_ui.py studyos/ui.py tests/test_customization.py studyos/assets/check.svg
     git diff --cached --stat
-    git commit -m "v0.8.0 - Academic Intelligence, study goals, forecasts and synchronized activity history"
-    git tag -a v0.8.0 -m "StudyOS Academic Intelligence"
-
-## Formatting references
-
-- [APA online media examples](https://owl.purdue.edu/owl/research_and_citation/apa_style/apa_formatting_and_style_guide/reference_list_online_media.html)
-- [MLA online works](https://style.mla.org/works-cited/citations-by-format/online-works/)
-- [MLA in-text citations](https://style.mla.org/in-text-citations-overview/)
-- [IEEE editorial style](https://journals.ieeeauthorcenter.ieee.org/wp-content/uploads/sites/7/IEEE-Editorial-Style-Manual-for-Authors.pdf)
+    git commit -m "v0.9.0 - Customize StudyOS and add optional automatic local sync"
+    git tag -a v0.9.0 -m "StudyOS Customization and Polish"

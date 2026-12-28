@@ -149,7 +149,9 @@ class Focus(Page):
         remaining = self.duration-self.spent()
         self.clock.setText(f"{remaining//60:02}:{remaining%60:02}")
         if remaining<=0:
+            seconds=self.duration
             self.finish()
+            self.main.alerts.alert("focus",f"Focus complete. Logged {I.duration(seconds)} of study.","Insights")
 
     def pause(self):
         self.accum = self.spent()

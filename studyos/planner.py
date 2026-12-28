@@ -2,6 +2,7 @@
 from __future__ import annotations
 from datetime import date, timedelta
 from .week import first_day, week_start, month_weeks, headers
+from .appearance import local_style, ink, tokens
 from .qt import QtCore as C, QtGui as G, QtWidgets as W
 from .ui import Page, line, plain, combo, course_label, fill_combo, confirm, guarded, message
 from .board import (Sheet, action, form, text_label, row, day_box, day_iso, number,
@@ -158,7 +159,7 @@ class Planner(Page):
                     cell = W.QTableWidgetItem(txt)
                     cell.setData(C.Qt.UserRole,e[:2])
                     cell.setToolTip(txt)
-                    cell.setForeground(G.QColor(PALETTE.get(e[5],"#3b5368")))
+                    cell.setForeground(G.QColor(ink(PALETTE.get(e[5],"#3b5368"))))
                     self.grid.setItem(i,j,cell)
         else:
             first = first_day(self.store.get_setting("first_day_of_week", "Sunday"))
@@ -182,15 +183,15 @@ class Planner(Page):
                     v.setSpacing(2)
                     n = text_label(day.strftime("%d") + ("  •" if day==today else ""),"heavy3")
                     if day.month!=d.month and mode==2:
-                        n.setStyleSheet("color:#8b9bae")
+                        local_style(n,"color:#8b9bae")
                     if day==today:
-                        n.setStyleSheet("color:#047a70; font-weight:bold")
+                        local_style(n,"color:#047a70; font-weight:bold")
                     v.addWidget(n)
                     cap = 2 if mode==2 else 7
                     for e in vals[:cap]:
                         prefix = e[2][:5]+" " if e[0]=="block" else ""
                         t = text_label(prefix+e[3],"smallCap")
-                        t.setStyleSheet("color:"+PALETTE.get(e[5],"#324b65")+";font-size:11px;")
+                        local_style(t,"color:"+PALETTE.get(e[5],"#324b65")+";font-size:11px;")
                         t.setSizePolicy(W.QSizePolicy.Ignored,W.QSizePolicy.Preferred)
                         v.addWidget(t)
                     if len(vals)>cap:
@@ -209,7 +210,7 @@ class Planner(Page):
         self.info.setText(f"{self.selected}  ·  {len(chosen)} planned    /    {late} overdue    /    {len(self.deadlines)-late} due in 7 days     ·     Double-click an entry to edit.")
         def append(prefix,e):
             item = W.QListWidgetItem(f"{prefix}   ·   {e[4]}   /   {e[3]}   ·   {e[2]}")
-            item.setForeground(G.QColor(PALETTE.get(e[5],"#455d73")))
+            item.setForeground(G.QColor(ink(PALETTE.get(e[5],"#455d73"))))
             item.setData(C.Qt.UserRole,e[:2])
             self.list.addItem(item)
         for e in chosen:

@@ -5,6 +5,7 @@ from datetime import date, timedelta
 from pathlib import Path
 import re
 
+from .appearance import ink
 from .qt import QtCore as C, QtGui as G, QtWidgets as W
 from .store import COLORS, KINDS, PRIORITY, SOURCE_TYPES, STATUS, apa_reference
 
@@ -92,12 +93,16 @@ def button(text, action, primary=False, danger=False):
 def line(placeholder="", value=""):
     x = W.QLineEdit(str(value or ""))
     x.setPlaceholderText(placeholder)
+    if placeholder:
+        x.setAccessibleName(placeholder)
     return x
 
 
 def plain(value="", placeholder=""):
     x = W.QPlainTextEdit(str(value or ""))
     x.setPlaceholderText(placeholder)
+    if placeholder:
+        x.setAccessibleName(placeholder)
     return x
 
 
@@ -146,8 +151,26 @@ def message(parent, text):
     W.QMessageBox.information(parent, "StudyOS", text)
 
 
+def error_text(exc):
+    import sqlite3
+    if isinstance(exc,PermissionError):
+        return "Access was denied. Choose a writable folder or check file permissions."
+    if isinstance(exc,FileNotFoundError):
+        return "The file could not be found. Check its location and try again."
+    if isinstance(exc,sqlite3.OperationalError) and "locked" in str(exc).lower():
+        return "The workspace is busy. Finish the other operation or close another copy of StudyOS, then retry."
+    if "disk is full" in str(exc).lower() or getattr(exc,"errno",None)==28:
+        return "The disk is full. Free up space, then save again before closing."
+    return str(exc)[:600] or "The operation could not finish. Check your entries and try again."
+
+
 def error(parent, exc):
-    W.QMessageBox.warning(parent, "StudyOS", str(exc))
+    box=W.QMessageBox(parent)
+    box.setWindowTitle("StudyOS")
+    box.setIcon(W.QMessageBox.Warning)
+    box.setTextFormat(Qt.PlainText)
+    box.setText(error_text(exc))
+    box.exec()
 
 
 def confirm(parent, text):
@@ -181,13 +204,14 @@ def card():
 def table(headers, stretch_column=0):
     t = W.QTableWidget(0, len(headers))
     t.setHorizontalHeaderLabels(headers)
+    t.setAccessibleName("Table of "+", ".join(headers))
     t.setSelectionBehavior(W.QAbstractItemView.SelectRows)
     t.setSelectionMode(W.QAbstractItemView.SingleSelection)
     t.setEditTriggers(W.QAbstractItemView.NoEditTriggers)
     t.verticalHeader().setVisible(False)
     t.setAlternatingRowColors(True)
     t.setShowGrid(False)
-    t.verticalHeader().setDefaultSectionSize(39)
+    t.verticalHeader().setDefaultSectionSize(round(39*(W.QApplication.instance().property("studyScale") or 100)/100))
     h = t.horizontalHeader()
     h.setSectionResizeMode(W.QHeaderView.ResizeToContents)
     h.setSectionResizeMode(stretch_column, W.QHeaderView.Stretch)
@@ -207,7 +231,7 @@ def populate(t, rows, render, color=None, selected=None):
             if color:
                 shade = color(r, j)
                 if shade:
-                    item.setForeground(G.QColor(shade))
+                    item.setForeground(G.QColor(ink(shade)))
             t.setItem(i, j, item)
         if r["id"] == selected:
             match = i
@@ -428,8 +452,10 @@ class Dashboard(Page):
         exam_row.addWidget(button("Insights",lambda:main.navigate("Insights")))
         exam_row.addWidget(self.exam_button)
         l.addLayout(exam_row)
-        self.layout.addWidget(welcome)
-        metrics = W.QHBoxLayout()
+        summary,deadlines,links = W.QWidget(),W.QWidget(),W.QWidget()
+        self.panels = (welcome,summary,deadlines,links)
+        metrics = W.QHBoxLayout(summary)
+        metrics.setContentsMargins(0,0,0,0)
         metrics.setSpacing(13)
         self.metrics = {}
         for name in ("Courses", "Open assignments", "Due in 7 days", "Overdue"):
@@ -439,19 +465,21 @@ class Dashboard(Page):
             cl.addWidget(v)
             self.metrics[name] = v
             metrics.addWidget(c, 1)
-        self.layout.addLayout(metrics)
+        due_box = W.QVBoxLayout(deadlines)
+        due_box.setContentsMargins(0,0,0,0)
         row = W.QHBoxLayout()
         row.addWidget(label("Upcoming & overdue", "sectionTitle"))
         row.addStretch()
         row.addWidget(button("New assignment", lambda: main.pages["Assignments"].new(), True))
-        self.layout.addLayout(row)
+        due_box.addLayout(row)
         self.t = table(["Assignment", "Course", "Due", "Priority", "Status"])
         self.t.setMinimumHeight(175)
         self.t.cellDoubleClicked.connect(lambda *_: self.open_assignment())
-        self.layout.addWidget(self.t, 2)
+        due_box.addWidget(self.t, 2)
         self.empty = label("", "muted", True)
-        self.layout.addWidget(self.empty)
-        bottom = W.QHBoxLayout()
+        due_box.addWidget(self.empty)
+        bottom = W.QHBoxLayout(links)
+        bottom.setContentsMargins(0,0,0,0)
         course_card, cl = card()
         cl.addWidget(label("Your courses", "sectionTitle"))
         self.courses_list = label("", "muted", True)
@@ -466,7 +494,24 @@ class Dashboard(Page):
         ql.addWidget(button("New note", lambda: main.pages["Notes"].new()))
         ql.addStretch()
         bottom.addWidget(quick, 1)
-        self.layout.addLayout(bottom, 1)
+        self.order = ()
+
+    def arrange(self):
+        from .customize import SECTIONS
+        enabled = tuple(self.main.prefs["sections"])
+        if enabled==self.order:
+            return
+        self.order=enabled
+        while self.layout.count():
+            self.layout.takeAt(0)
+        for p in self.panels:
+            p.hide()
+        for name in enabled:
+            i=SECTIONS.index(name)
+            self.layout.addWidget(self.panels[i],(0,0,2,1)[i])
+            self.panels[i].show()
+        if not any(s in enabled for s in SECTIONS[2:]):
+            self.layout.addStretch()
 
     def exam_prep(self):
         from .board import set_key
@@ -481,6 +526,7 @@ class Dashboard(Page):
             page.tabs.setCurrentIndex(0)
 
     def refresh(self):
+        self.arrange()
         today = TODAY()
         from .exam import active_exams, countdown
         exams = active_exams(self.store,today=today)
@@ -489,11 +535,12 @@ class Dashboard(Page):
         self.greeting.setText(today.strftime("%A, %B %d, %Y").replace(" 0", " "))
         courses, assignments = self.store.list("courses"), self.store.list("assignments")
         pending = [r for r in assignments if r["status"] not in ("Completed", "Submitted")]
-        near = self.store.due(today.isoformat(), (today + timedelta(days=6)).isoformat())
-        overdue = self.store.due(end=(today-timedelta(days=1)).isoformat())
+        dated = [r for r in pending if r["due_date"]]
+        near = [r for r in dated if today.isoformat()<=r["due_date"]<=(today+timedelta(days=6)).isoformat()]
+        overdue = [r for r in dated if r["due_date"]<today.isoformat()]
         for name, val in zip(self.metrics, (len(courses), len(pending), len(near), len(overdue))):
             self.metrics[name].setText(str(val))
-        due = (overdue + [r for r in pending if r.get("due_date") and r["due_date"] >= today.isoformat()])[:12]
+        due = sorted(dated,key=lambda r:r["due_date"])[:self.main.prefs["limit"]]
         populate(self.t, due, lambda r: (r["title"], course_text(r), due_text(r), r["priority"], r["status"]),
                  lambda r,j: status_color(r) if j in (2,3,4) else None)
         self.empty.setText("No dated assignments yet. Add a course and your first assignment." if not due else "")
@@ -1162,6 +1209,19 @@ class Settings(Page):
                 message(self,"Backup saved successfully.")
 
     def restore(self):
+        if self.main.sample:
+            message(self,"Close the sample window and use your main workspace to restore a backup.")
+            return
+        if self.main.auto and not self.main.auto.pause():
+            message(self,"Wait for the current sync to finish before restoring.")
+            return
+        try:
+            self.restore_data()
+        finally:
+            if self.main.auto:
+                self.main.auto.start()
+
+    def restore_data(self):
         if self.main.pages["Focus"].duration:
             message(self,"Please finish or reset the current Focus session before restoring.")
             return
@@ -1171,11 +1231,7 @@ class Settings(Page):
         if path and confirm(self,"Replace the current workspace with this backup? A safety copy of the current database will be created first."):
             safety=guarded(self,lambda:self.store.restore(path))
             if safety:
-                for p in self.main.pages.values():
-                    if isinstance(p,EditorPage):
-                        p.dirty=False
-                        p.record_id=None
-                self.main.reset_views()
+                self.main.restored()
                 message(self,"Restored successfully. The prior database was backed up to:\n"+str(safety))
 
     def export_csv(self):

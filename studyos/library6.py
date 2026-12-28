@@ -1,6 +1,7 @@
 """Document library, reviewed syllabus imports and workspace-wide search."""
 from __future__ import annotations
 from pathlib import Path
+from .appearance import local_style, ink, tokens
 from .qt import QtWidgets as W, QtCore as C, QtGui as G
 from . import academic as A, materials as M
 from .ui import Page,combo,line,plain,fill_combo,course_label,confirm,guarded,message
@@ -111,7 +112,7 @@ class FileForm(Sheet):
 class Library(Page):
     def __init__(self,main):
         super().__init__(main)
-        self.setStyleSheet("""
+        local_style(self,"""
         QFrame#viewer6 {background:white;border:1px solid #d4dfe8;border-radius:10px;}
         QFrame#viewer6 QPushButton {padding:7px 9px;}
         QListWidget#files6::item {padding:11px 8px;}

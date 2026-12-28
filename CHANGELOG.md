@@ -1,3 +1,13 @@
+# v0.9.0 · Customization & Polish
+
+- Personalize the app with light or dark mode, six accents, four text sizes and a higher contrast option. Keyboard focus has a visible outline.
+- Show, hide and reorder Dashboard sections, change the number of deadlines, and customize ten keyboard shortcuts.
+- Configure in-app reminders for deadlines, overdue work, Focus and sync. Quiet hours can span midnight. Sound is optional.
+- Added a short welcome tour and a separate temporary practice workspace. Pages load when first opened. File and database errors include recovery suggestions.
+- Manage trusted devices offline, check local changes, see the last successful sync per device and review up to 100 transfers.
+- Opt in to automatic desktop sync with one selected peer while StudyOS is open. Choose your interface, discovery, port and interval. Automatic sync starts off. Restoring a backup switches it off again.
+- Retained schema 8 and the v0.8.0 desktop transfer protocol. Added 24 tests, including two local desktop schedulers.
+
 # v0.8.0 · Academic Intelligence
 
 - Added Insights to the sidebar and Dashboard. Set daily and weekly goals, view daily activity and streaks, and see a suggested assignment to work on next.

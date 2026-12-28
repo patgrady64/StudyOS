@@ -98,7 +98,7 @@ def manifest(db,peer,records):
 
 def check_manifest(m):
     if not isinstance(m,dict) or m.get("protocol")!=PROTOCOL:
-        raise ValueError("Both workspaces must use StudyOS v0.8.0 Local Sync.")
+        raise ValueError("Incompatible Local Sync versions. Use StudyOS v0.8.0 or v0.9.0 on both desktops.")
     for field in ("hashes","base"):
         data = m.get(field)
         if not isinstance(data,dict) or len(data)>MAX_ITEMS:

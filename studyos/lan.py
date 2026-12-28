@@ -1,4 +1,4 @@
-"""Foreground Local Sync using certificate-pinned TLS and paired client certificates."""
+"""Manual and opt-in Local Sync using certificate-pinned TLS and paired client certificates."""
 from __future__ import annotations
 
 import base64
@@ -195,6 +195,9 @@ class Endpoint:
         self.name = "StudyOS "+self.id[:8].upper()
         self.peers = json.loads(self.trust.read_text("utf8")) if self.trust.exists() else {}
         self.notify = notify or (lambda *args:None)
+        self.auto_peer = None
+        self.check_ready = None
+        self.unfreeze = None
         self.gate = threading.Lock()
         self.guard = threading.RLock()
         self.quit = threading.Event()
@@ -219,10 +222,53 @@ class Endpoint:
         with self.guard:
             wanted = dict(self.peers)
             wanted[key] = dict(pem=ssl.DER_cert_to_PEM_cert(der),address=location,
-                               last=self.peers.get(key,{}).get("last",""))
+                               last=self.peers.get(key,{}).get("last",""),alias=self.peers.get(key,{}).get("alias",""))
             save_private(self.trust,encode(wanted).encode())
             self.peers = wanted
         return key
+
+    def edit_peer(self,key,alias,location):
+        ip,port=address(location)
+        if not self.gate.acquire(False):
+            raise ValueError("Wait for the current transfer to finish.")
+        try:
+            with self.guard:
+                if key not in self.peers:
+                    raise ValueError("Choose a trusted device first.")
+                peers=self.known()
+                peers[key].update(alias=alias.strip()[:48],address=f"{ip}:{port}")
+                save_private(self.trust,encode(peers).encode())
+                self.peers=peers
+        finally:
+            self.gate.release()
+
+    def log(self,key,stats=None):
+        from .sync_state import record
+        try:
+            record(self,key,stats)
+        except OSError:
+            self.notify("notice","Could not save sync history. Check disk space and permissions.")
+
+    def ready(self,peer):
+        if self.auto_peer:
+            from .sync_state import unresolved
+            if peer!=self.auto_peer:
+                raise PermissionError("This device is not selected for automatic sync.")
+            if unresolved(self.store,peer):
+                raise ValueError("Review pending conflicts in Sync, then sync manually.")
+            if self.check_ready:
+                self.check_ready(False)
+
+    def commit(self,session,batch):
+        if not self.check_ready or not (session.take or session.conflict):
+            return session.process(batch,True)
+        self.check_ready(True)
+        stats=None
+        try:
+            stats=session.process(batch,True)
+            return stats
+        finally:
+            self.unfreeze(stats)
 
     def forget(self,key):
         if not self.gate.acquire(False):
@@ -242,19 +288,29 @@ class Endpoint:
     def success(self,key,stats,location=""):
         if not stats["conflicts"]:
             with self.guard:
-                self.peers[key]["last"] = datetime.now().astimezone().isoformat(timespec="minutes")
+                self.peers[key]["last"] = datetime.now().astimezone().isoformat(timespec="seconds")
                 if location:
                     self.peers[key]["address"] = location
-                save_private(self.trust,encode(self.peers).encode())
+                try:
+                    save_private(self.trust,encode(self.peers).encode())
+                except OSError:
+                    self.notify("notice","Transfer complete. Could not save the device timestamp.")
+        self.log(key,stats)
         self.notify("sync",stats)
 
-    def start(self,ip,discover=True):
+    def start(self,ip,discover=True,port=0):
         if self.thread:
             raise ValueError("Already listening.")
         self.ip = local(ip)
         sock = socket.socket(socket.AF_INET,socket.SOCK_STREAM)
-        sock.bind((self.ip,0))
-        sock.listen(6)
+        try:
+            if port and os.name=="posix":
+                sock.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1)
+            sock.bind((self.ip,port))
+            sock.listen(6)
+        except Exception:
+            sock.close()
+            raise
         sock.settimeout(0.3)
         self.listener = sock
         self.port = sock.getsockname()[1]
@@ -363,6 +419,7 @@ class Endpoint:
         try:
             if self.quit.is_set():
                 raise ValueError("Sync has stopped.")
+            self.ready(peer)
             with socket.create_connection(where,timeout=8) as raw:
                 raw.settimeout(45)
                 with self.tls(False,peer).wrap_socket(raw) as stream:
@@ -390,7 +447,7 @@ class Endpoint:
                         send_batch(stream,offer)
                         if receive(stream,4096).get("ok") is not True:
                             raise ValueError("The other device has not confirmed its transaction.")
-                        stats = session.process(other,True)
+                        stats = self.commit(session,other)
                     self.success(peer,stats,location)
                     return stats
         finally:
@@ -404,7 +461,11 @@ class Endpoint:
     def sync(self,peer,location):
         if peer not in self.known():
             raise ValueError("Pair with a trusted device first.")
-        return self.connect(address(location),peer=peer)
+        try:
+            return self.connect(address(location),peer=peer)
+        except Exception:
+            self.log(peer)
+            raise
 
     def handle(self,stream,ip):
         request = receive(stream,8192)
@@ -416,7 +477,7 @@ class Endpoint:
             raise ValueError("Missing return port.")
         location = f"{ip}:{port}"
         if request.get("op")=="pair":
-            if not self.valid_code(request.get("code")):
+            if self.auto_peer or not self.valid_code(request.get("code")):
                 packet(stream,{"ok":False})
                 return
             peer = self.remember(cert_bytes(request["cert"]),location)
@@ -426,6 +487,7 @@ class Endpoint:
         if not der or request.get("op")!="sync" or fingerprint(der) not in self.known():
             raise PermissionError("Untrusted connection.")
         peer = fingerprint(der)
+        self.ready(peer)
         session = Session(self.store,peer)
         remote = receive(stream)
         outgoing = session.offer(remote)
@@ -434,7 +496,7 @@ class Endpoint:
         send_batch(stream,outgoing)
         with tempfile.TemporaryDirectory(prefix="studyos-sync-") as folder:
             incoming = receive_batch(stream,session,folder)
-            stats = session.process(incoming,True)
+            stats = self.commit(session,incoming)
         packet(stream,{"ok":True})
         self.success(peer,stats,location)
 
@@ -459,6 +521,7 @@ class Endpoint:
                             self.handle(stream,ip)
                         except Exception as exc:
                             if stream.getpeercert(binary_form=True):
+                                self.log(fingerprint(stream.getpeercert(binary_form=True)))
                                 self.notify("error",str(exc))
                                 packet(stream,{"failure":"The merge failed. Check the receiving workspace."})
                 except (ValueError,OSError,ssl.SSLError):

@@ -1,4 +1,4 @@
-"""Local Sync controls. Only the open, explicitly started dialog accepts connections."""
+"""Manual transfers, local device management and opt-in scheduling."""
 from __future__ import annotations
 import json
 import threading
@@ -6,7 +6,9 @@ import time
 from .qt import QtCore as C, QtGui as G, QtWidgets as W
 from . import academic as A, writing
 from .board import Sheet, action, text_label, row, set_key
-from .ui import line, guarded, confirm, message
+from .ui import line, guarded, confirm, message, table, populate
+from . import sync_state as state
+from .board import number
 from .lan import Endpoint,interfaces
 
 
@@ -29,30 +31,53 @@ def qr_pixmap(text):
 
 
 def open_sync(main):
+    if main.sample:
+        raise ValueError("Local Sync is disabled in the temporary sample.")
     if not main.save_all():
         raise ValueError("Finish saving your edits before starting Local Sync.")
     if main.pages["Focus"].duration:
         raise ValueError("Finish or reset the Focus timer before starting Local Sync.")
-    dialog = SyncWindow(main)
-    dialog.exec()
-    main.reset_views()
-    main.navigate(main.current)
+    if main.auto and not main.auto.pause():
+        raise ValueError("A sync is in progress. Try again when the transfer finishes.")
+    try:
+        dialog = SyncWindow(main)
+        dialog.exec()
+        dialog.deleteLater()
+        main.reset_views()
+        main.navigate(main.current)
+    finally:
+        if main.auto:
+            main.auto.start()
 
 
 class SyncWindow(Sheet):
     notice = C.Signal(str,object)
     def __init__(self,main):
-        super().__init__(main,"Local Sync · Settings",735,705)
+        super().__init__(main,"Local Sync · Settings",825,735)
+        self.profile=Endpoint(main.store)
+        self.warning=""
+        try:
+            self.options=state.read_config(main.store)
+        except (OSError,ValueError,RecursionError):
+            self.options=state.DEFAULT.copy()
+            self.warning="Could not load connection settings. Review and save them again."
         self.store = main.store
         self.endpoint = None
         self.outbound = False
         self.nearby = {}
         self.notice.connect(self.update_status,C.Qt.QueuedConnection)
         self.box.addWidget(text_label("Local Sync","section4"))
-        self.box.addWidget(text_label("Open Sync on both desktops. Start listening on your own Wi-Fi network. Closing this window stops listening.","caption3",True))
+        self.box.addWidget(text_label("Manage devices offline or start listening for manual transfers. Automatic sync pauses while this window is open.","caption3",True))
         self.net = W.QComboBox()
         for ip in interfaces():
             self.net.addItem(ip+(" · This computer only" if ip.startswith("127.") else ""),ip)
+        self.net.setAccessibleName("This computer’s network address")
+        if self.options["ip"]:
+            if self.net.findData(self.options["ip"])<0:
+                self.warning="Saved network is unavailable. Choose a network address and save Connection again."
+                set_key(self.net,"127.0.0.1")
+            else:
+                set_key(self.net,self.options["ip"])
         self.start_button = action(self,"Start listening",self.start,True)
         row(self.box,text_label("This device"),(self.net,1),self.start_button)
         self.here = text_label("Offline  ·  No incoming connections","heavy3",True)
@@ -72,6 +97,14 @@ class SyncWindow(Sheet):
         row(v,text_label("Trusted device"),(self.peer,1),action(self,"Forget",self.forget))
         self.dest = line("Other device address and port, e.g. 192.168.1.8:53142")
         v.addWidget(self.dest)
+        self.alias=line("Device nickname on this computer")
+        self.alias.setMaxLength(48)
+        self.save_device=action(self,"Save device",self.edit_peer)
+        row(v,(self.alias,1),self.save_device)
+        self.peer.setAccessibleName("Trusted device")
+        self.found.setAccessibleName("Nearby devices")
+        self.pending=text_label("","heavy3",True)
+        v.addWidget(self.pending)
         self.last = text_label("","caption3",True)
         self.last.setTextInteractionFlags(C.Qt.TextSelectableByMouse)
         v.addWidget(self.last)
@@ -114,7 +147,18 @@ class SyncWindow(Sheet):
         row(v,action(self,"Keep this version",lambda:self.choose("mine")),None,
             action(self,"Clear choice",lambda:self.choose(None)),None,
             action(self,"Keep other version",lambda:self.choose("theirs")))
-        self.status = text_label("Start listening to find nearby devices.","heavy3",True)
+        self.connection_tab()
+        activity=W.QWidget()
+        self.tabs.addTab(activity,"History")
+        v=W.QVBoxLayout(activity)
+        v.addWidget(text_label("The last 100 transfers on this computer, newest first. Times are local to each transfer.","caption3",True))
+        self.log=table(["When","Device","Mode","Result","Sent","Received"],1)
+        self.log.horizontalHeader().setMinimumSectionSize(65)
+        v.addWidget(self.log,1)
+        self.empty=text_label("No transfers recorded yet.","heavy3",True)
+        v.addWidget(self.empty)
+        self.status = text_label(self.warning or ("Automatic sync will resume on close." if self.options["enabled"] else
+            "Automatic sync is off. Start listening to find nearby devices."),"heavy3",True)
         self.outer.addWidget(self.status)
         row(self.outer,None,action(self,"Close",self.reject))
         self.clock = C.QTimer(self)
@@ -122,17 +166,69 @@ class SyncWindow(Sheet):
         self.clock.start(500)
         self.refresh_devices()
 
+    def connection_tab(self):
+        tab=W.QWidget()
+        self.tabs.addTab(tab,"Connection")
+        v=W.QVBoxLayout(tab)
+        self.port=number(self.options["port"],65535)
+        self.port.setSpecialValueText("Automatic")
+        self.port.setAccessibleName("Listening port")
+        self.discover=W.QCheckBox("Discover nearby StudyOS devices on this network")
+        self.discover.setChecked(self.options["discover"])
+        row(v,text_label("Port"),self.port,None,self.discover)
+        v.addWidget(text_label("Use a fixed port (1024–65535) for a consistent address without discovery. Use 0 for an available port.","caption3",True))
+        self.auto_check=W.QCheckBox("Automatically sync while StudyOS is open")
+        self.auto_check.setChecked(self.options["enabled"])
+        self.auto_device=W.QComboBox()
+        self.auto_device.setAccessibleName("Device for automatic sync")
+        self.interval=number(self.options["interval"],1440," min")
+        self.interval.setMinimum(1)
+        self.interval.setAccessibleName("Minutes between automatic transfers")
+        v.addWidget(self.auto_check)
+        row(v,text_label("Only with"),(self.auto_device,1),text_label("Every"),self.interval)
+        v.addWidget(text_label("This allows two-way transfers of coursework, files and deletions with the selected device. Only enable this on a private network you trust. Both apps must be open and listening.","caption3",True))
+        v.addWidget(text_label("The schedule waits while you edit notes or drafts, use flashcards, Focus or Settings, or have a dialog open. Resolve conflicts manually. Changes take effect when you close Sync.","caption3",True))
+        row(v,None,action(self,"Save connection",self.save_connection,True))
+        v.addStretch()
+
+    def save_connection(self):
+        opts=dict(ip=self.net.currentData(),port=self.port.value(),interval=self.interval.value(),
+            enabled=self.auto_check.isChecked(),peer=self.auto_device.currentData() or "",discover=self.discover.isChecked())
+        self.options=state.configure(self.endpoint or self.profile,opts)
+        self.status.setText("Automatic sync starts when you close this window." if opts["enabled"]
+                            else "Connection saved. Automatic sync is off.")
+
+    def edit_peer(self):
+        key=self.peer.currentData()
+        (self.endpoint or self.profile).edit_peer(key,self.alias.text(),self.dest.text())
+        self.refresh_devices(key)
+        self.status.setText("Device nickname and address saved on this computer.")
+
+    def refresh_history(self):
+        rows=[dict(r,id=i) for i,r in enumerate(state.history(self.store))]
+        populate(self.log,rows,lambda r:[r["time"][:19].replace("T"," "),r["device"] or r["peer"],r["mode"],
+            r["result"]+(f" ({r['conflicts']})" if r["conflicts"] else ""),str(r["sent"]),str(r["received"])])
+        for i,r in enumerate(rows):
+            self.log.item(i,1).setToolTip(r["peer"])
+            self.log.item(i,0).setToolTip(r["time"])
+        self.empty.setVisible(not rows)
+
     def start(self):
         if self.endpoint:
             return
         endpoint = Endpoint(self.store,self.notice.emit)
         try:
-            endpoint.start(self.net.currentData())
+            port=self.port.value()
+            if port and port<1024:
+                raise ValueError("Use a listening port of 0 or 1024–65535.")
+            endpoint.start(self.net.currentData(),self.discover.isChecked(),port)
         except Exception:
             endpoint.stop()
             raise
         self.endpoint = endpoint
         self.net.setEnabled(False)
+        self.port.setEnabled(False)
+        self.discover.setEnabled(False)
         self.start_button.setEnabled(False)
         self.here.setText(endpoint.name+"   ·   "+endpoint.location)
         self.status.setText("Listening. Select a trusted device or create an invitation.")
@@ -233,7 +329,7 @@ class SyncWindow(Sheet):
         if confirm(self,"Exchange all supported records with StudyOS "+peer[:8].upper()+"? This includes file contents and deletions. Both desktops create backups before changes."):
             self.run_job("sync",lambda:self.endpoint.sync(peer,addr))
 
-    def refresh_devices(self,select=None):
+    def refresh_devices(self,select=None,nearby_only=False):
         current = select or self.peer.currentData()
         found = self.found.currentData()
         self.found.blockSignals(True)
@@ -243,11 +339,27 @@ class SyncWindow(Sheet):
             self.found.addItem("StudyOS "+k[:8].upper()+"   ·   "+addr,name)
         set_key(self.found,found)
         self.found.blockSignals(False)
+        if nearby_only:
+            # Discovery may fire many times on a LAN. Keep typed edits and avoid rescanning the database.
+            if not self.dest.isModified():
+                key=self.peer.currentData()
+                fallback=(self.endpoint or self.profile).known().get(key,{}).get("address","")
+                self.dest.setText(next((a for k,a in self.nearby.values() if key==k),fallback))
+            return
         self.peer.blockSignals(True)
         self.peer.clear()
-        peers = self.endpoint.known() if self.endpoint else {}
-        for k in peers:
-            self.peer.addItem("StudyOS "+k[:8].upper(),k)
+        peers = (self.endpoint or self.profile).known()
+        chosen=self.auto_device.currentData() if self.auto_device.count() else self.options["peer"]
+        self.auto_device.clear()
+        self.auto_device.addItem("Choose a trusted device","")
+        for k,p in peers.items():
+            name=(p.get("alias") or "StudyOS")+"  ·  "+k[:8].upper()
+            self.peer.addItem(name,k)
+            self.auto_device.addItem(name,k)
+        set_key(self.auto_device,chosen)
+        self.save_device.setEnabled(bool(peers))
+        self.alias.setEnabled(bool(peers))
+        self.refresh_history()
         set_key(self.peer,current)
         self.peer.blockSignals(False)
         self.go.setEnabled(bool(peers))
@@ -264,20 +376,29 @@ class SyncWindow(Sheet):
 
     def pick_peer(self,*_):
         key = self.peer.currentData()
-        if self.endpoint and key:
-            data = self.endpoint.known()[key]
+        if key:
+            data = (self.endpoint or self.profile).known()[key]
+            self.alias.setText(data.get("alias",""))
+            count=state.pending(self.store,key)
+            self.pending.setText(f"{count} pending local change"+("" if count==1 else "s")+"   ·   Remote changes are checked during sync.")
             addr = next((a for k,a in self.nearby.values() if k==key),data["address"])
             self.dest.setText(addr)
-            self.last.setText("Last sync  ·  "+(data["last"] or "Never")+"\nCertificate  ·  "+" ".join(key[i:i+8] for i in range(0,len(key),8)))
+            self.last.setText("Last successful sync  ·  "+(data["last"].replace("T"," ") or "Never")+"\nCertificate  ·  "+" ".join(key[i:i+8] for i in range(0,len(key),8)))
         else:
             self.last.setText("No paired device selected.")
+            self.alias.clear()
+            self.dest.clear()
+            self.pending.setText("Pair a device to see pending changes and last sync time.")
         self.review()
 
     def forget(self):
-        self.ensure()
         key = self.peer.currentData()
         if key and confirm(self,"Revoke this pairing? Saved coursework will stay here."):
-            self.endpoint.forget(key)
+            ep=self.endpoint or self.profile
+            if self.options["peer"]==key:
+                self.options=state.configure(ep,dict(self.options,enabled=False,peer=""))
+                self.auto_check.setChecked(False)
+            ep.forget(key)
             self.refresh_devices()
             self.status.setText("Device removed.")
 
@@ -333,15 +454,17 @@ class SyncWindow(Sheet):
             self.status.setText("Choices apply on the next sync if neither version has changed.")
 
     def update_status(self,kind,data):
+        if kind in ("error","finished"):
+            self.refresh_history()
         if kind=="finished":
             self.outbound = False
         elif kind=="found":
             name,k,addr = data
             self.nearby[name]=(k,addr)
-            self.refresh_devices()
+            self.refresh_devices(nearby_only=True)
         elif kind=="lost":
             self.nearby.pop(data,None)
-            self.refresh_devices()
+            self.refresh_devices(nearby_only=True)
         elif kind in ("joined","paired"):
             self.tabs.setCurrentIndex(0)
             self.refresh_devices(data)
@@ -360,7 +483,13 @@ class SyncWindow(Sheet):
         if self.outbound or (self.endpoint and self.endpoint.gate.locked()):
             self.status.setText("Wait for the current connection to finish before closing.")
             return
-        self.clock.stop()
         if self.endpoint:
-            self.endpoint.stop()
+            if not self.endpoint.gate.acquire(False):
+                self.status.setText("Wait for the transfer to finish.")
+                return
+            try:
+                self.endpoint.stop()
+            finally:
+                self.endpoint.gate.release()
+        self.clock.stop()
         super().done(result)

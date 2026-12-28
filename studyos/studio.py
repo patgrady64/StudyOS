@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import re
 import uuid
+from .appearance import local_style, ink, tokens
 from .qt import QtCore as C, QtGui as G, QtWidgets as W
 from . import academic as A, writing as model, documents as docs
 from .ui import (Page, LinkFields, line, plain, combo, guarded, confirm,
@@ -52,7 +53,7 @@ def panel(name,margin):
 def separator():
     w = W.QFrame()
     w.setFixedHeight(1)
-    w.setStyleSheet("background:#e3eaf0;border:0")
+    local_style(w,"background:#e3eaf0;border:0")
     return w
 
 
@@ -195,7 +196,7 @@ class DraftPicker(W.QComboBox):
 class WritingStudio(Page):
     def __init__(self,main):
         super().__init__(main)
-        self.setStyleSheet(CSS)
+        local_style(self,CSS)
         self.layout.setSpacing(10)
         self.record_id = self.record = None
         self.loading = self.dirty = self.rendering = False
@@ -257,7 +258,7 @@ class WritingStudio(Page):
                                         (4,"U","Underline","text-decoration:underline")]:
             fn = lambda f=flag:self.draft.toggle(f)
             b = self.tool(name,caption,fn)
-            b.setStyleSheet(style)
+            local_style(b,style)
             b.setCheckable(True)
             self.formats[flag] = b
             sc = G.QShortcut(G.QKeySequence("Ctrl+"+name),self.draft)
@@ -691,7 +692,7 @@ class WritingStudio(Page):
             for r in refs:
                 html += "<p>"+r["reference"]+"</p>"
                 if r["missing"]:
-                    html += '<p style="color:#963e13">Check '+", ".join(r["missing"])+"</p>"
+                    html += '<p style="color:'+ink("#963e13")+'">Check '+", ".join(r["missing"])+"</p>"
             if not refs:
                 html += "<p>Use Insert citation in Research to add a source. This page will follow your draft in the export.</p>"
             self.refs.setHtml(html)

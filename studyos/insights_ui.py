@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import date,timedelta
 from pathlib import Path
 
+from .appearance import local_style, ink, tokens
 from .qt import QtCore as C, QtWidgets as W, QtGui as G
 from . import insights as I, academic as A
 from .board import (action, row, text_label, number, form, Sheet, set_key, day_box, day_iso, edit_card)
@@ -33,7 +34,7 @@ class WeekChart(W.QWidget):
         width = self.width()/7
         scale = (base-top)/max(60,max(max(r["seconds"],r["goal"]) for r in self.days))
         font = self.font()
-        font.setPixelSize(12)
+        font.setPixelSize(round(12*tokens()["scale"]))
         for i,r in enumerate(self.days):
             x = (i+.5)*width
             bar = min(54,width*.58)
@@ -41,11 +42,11 @@ class WeekChart(W.QWidget):
             future = r["date"]>self.today
             now = r["date"]==self.today
             painter.setPen(C.Qt.NoPen)
-            painter.setBrush(G.QColor("#f1f5f8" if future else "#e7eff3"))
+            painter.setBrush(G.QColor(tokens()["alt"]))
             painter.drawRoundedRect(C.QRectF(x-bar/2,top,bar,base-top),5,5)
             if amount:
                 h = max(3,amount*scale)
-                painter.setBrush(G.QColor("#0b776d" if not goal or amount>=goal else "#5195c2"))
+                painter.setBrush(G.QColor(tokens()["link"] if not goal or amount>=goal else "#6593b8"))
                 painter.drawRoundedRect(C.QRectF(x-bar/2,base-h,bar,h),4,4)
             if goal:
                 y = base-goal*scale
@@ -53,7 +54,7 @@ class WeekChart(W.QWidget):
                 painter.drawLine(C.QPointF(x-bar/2-3,y),C.QPointF(x+bar/2+3,y))
             font.setBold(now)
             painter.setFont(font)
-            painter.setPen(G.QColor("#8b9aaa" if future else "#096762" if now else "#213b54"))
+            painter.setPen(G.QColor(tokens()["muted"] if future else tokens()["link"] if now else tokens()["text"]))
             label = "—" if future else I.duration(amount) if amount<3600 or not amount%60 else I.duration(amount//60*60)
             painter.drawText(C.QRectF(i*width,0,width,22),C.Qt.AlignCenter,label)
             painter.drawText(C.QRectF(i*width,base+4,width,23),C.Qt.AlignCenter,r["date"].strftime("%a %d"))
@@ -75,7 +76,7 @@ class Metric(W.QFrame):
         self.progress = W.QProgressBar()
         self.progress.setFixedHeight(6)
         self.progress.setTextVisible(False)
-        self.progress.setStyleSheet("QProgressBar{border:0;background:#e5edf2;border-radius:3px} "
+        local_style(self.progress,"QProgressBar{border:0;background:#e5edf2;border-radius:3px} "
                                     "QProgressBar::chunk{background:#0a8074;border-radius:3px}")
         if goal:
             layout.addWidget(self.progress)
@@ -176,7 +177,7 @@ class Insights(Page):
         self.term_bar = W.QProgressBar()
         self.term_bar.setFixedHeight(8)
         self.term_bar.setTextVisible(False)
-        self.term_bar.setStyleSheet("QProgressBar{border:0;background:#e5edf2} QProgressBar::chunk{background:#0a8074}")
+        local_style(self.term_bar,"QProgressBar{border:0;background:#e5edf2} QProgressBar::chunk{background:#0a8074}")
         semester.addWidget(self.term_bar)
         self.marks = table(["Course","Done","Study time","Current","Forecast","Target","Needed"])
         self.marks.itemSelectionChanged.connect(self.grade_details)

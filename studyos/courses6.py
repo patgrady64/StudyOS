@@ -1,6 +1,7 @@
 """Term management and the course workspace."""
 from __future__ import annotations
 from datetime import date,timedelta
+from .appearance import local_style, ink, tokens
 from .qt import QtCore as C, QtWidgets as W
 from . import academic as A, materials as M
 from .ui import (Page,combo,confirm,line,plain,fill_combo,course_label,table,populate,selected_id,
@@ -85,7 +86,7 @@ class CourseForm(Sheet):
 class CourseCenter(Page):
     def __init__(self,main):
         super().__init__(main)
-        self.setStyleSheet(CSS)
+        local_style(self,CSS)
         self.term = compact(W.QComboBox())
         self.search = line("Find a course or instructor…")
         row(self.layout,(self.search,2),(self.term,1),action(self,"Terms",self.manage_terms),action(self,"+ New course",self.new,True))
@@ -190,14 +191,14 @@ class CourseCenter(Page):
         self.edit_btn.setVisible(bool(self.course and self.course["id"]))
         self.term_title.setVisible(bool(self.course))
         if not self.course:
-            self.banner.setStyleSheet("")
+            local_style(self.banner,"")
             self.heading.setText("No matching courses" if self.search.text() or self.term.currentData() else "Plan your first course")
             self.counts.setText("Choose Terms to set the dates for a semester, then add a course.")
             return
         r = self.course
         key = r["id"]
         self.heading.setText(course_label(r))
-        self.banner.setStyleSheet("QFrame#courseBanner {border-left:5px solid "+PALETTE.get(r["color"],"#08786e")+";}")
+        local_style(self.banner,"QFrame#courseBanner {border-left:5px solid "+PALETTE.get(r["color"],"#08786e")+";}")
         self.term_title.setText(r["term"] or "No term")
         self.tabs.setTabEnabled(0,key is not None)
         if key is None:
