@@ -1,8 +1,10 @@
-# StudyOS v0.9.0 | Customization & Polish
+# StudyOS v1.0.0 | Desktop release candidate
 
 Open [the illustrated offline user guide](StudyOS-Guide.html) or use Settings → Workspace → Open user guide for illustrated instructions.
 
 StudyOS works entirely on your Mac. No second device, Android app, account or sync setup is required.
+
+See [release build instructions and validation gates](RELEASE.md). Help → Check for updates provides an opt-in GitHub release check.
 
 ## Get started
 
@@ -22,7 +24,7 @@ StudyOS works entirely on your Mac. No second device, Android app, account or sy
       set -e
       cd "$HOME/Pat/Downloads/Code"
       stage="$(mktemp -d)"
-      unzip -q StudyOS-v0.9.0.zip -d "$stage"
+      unzip -q StudyOS-v1.0.0.zip -d "$stage"
       python3 "$stage/StudyOS/install_mac.py"
       cd "$HOME/Pat/Code/StudyOS"
       bash run_mac.command
@@ -159,5 +161,5 @@ After testing, review the changed files and commit only the release files you in
     git diff --stat
     git add -- README.md ROADMAP.md CHANGELOG.md SYNC_MODEL.md StudyOS-Guide.html run_mac.command studyos/__init__.py studyos/app.py studyos/appearance.py studyos/automatic.py studyos/board.py studyos/calendar6.py studyos/courses6.py studyos/customize.py studyos/exam_ui.py studyos/exchange.py studyos/insights_ui.py studyos/lan.py studyos/library6.py studyos/planner.py studyos/studio.py studyos/study.py studyos/sync_state.py studyos/sync_ui.py studyos/ui.py tests/test_customization.py studyos/assets/check.svg
     git diff --cached --stat
-    git commit -m "v0.9.0 - Customize StudyOS and add optional automatic local sync"
-    git tag -a v0.9.0 -m "StudyOS Customization and Polish"
+    git commit -m "v1.0.0 - Desktop packaging and release readiness"
+     # Tag only after the release gates in RELEASE.md pass.

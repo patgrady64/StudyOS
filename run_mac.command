@@ -1,5 +1,5 @@
 #!/bin/bash
-# StudyOS v0.9.0 • no activation or changes to the system Python required
+# StudyOS v1.0.0 • no activation or changes to the system Python required
 set -eu
 cd "$(dirname "$0")"
 project="$PWD"

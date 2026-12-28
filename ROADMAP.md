@@ -1,8 +1,8 @@
-# StudyOS roadmap · v0.9.0
+# StudyOS roadmap · v1.0.0 release candidate
 
 Customization & Polish adds themes, keyboard controls, dashboard preferences, notifications, a sample workspace and optional automatic desktop sync. StudyOS continues to work entirely on a single computer.
 
-## Next · v1.0.0
+## Current · v1.0.0 release gates
 
 The production milestone in devmap.md covers signed releases and packaging work as applicable, macOS and Windows installers, automated builds, migration tests, release documentation, update notifications and a product page. Physical device and cross-platform sync testing remains ahead. Android has its own roadmap.
 

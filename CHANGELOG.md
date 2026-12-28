@@ -1,3 +1,8 @@
+# v1.0.0 · Desktop release candidate
+
+- Native packaging scripts, CI build matrix, manual update notifications, packaged sample launch fix, release checklist and product copy.
+- Native binaries, signing and physical cross-platform validation pending.
+
 # v0.9.0 · Customization & Polish
 
 - Personalize the app with light or dark mode, six accents, four text sizes and a higher contrast option. Keyboard focus has a visible outline.

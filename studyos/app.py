@@ -182,6 +182,9 @@ class MainWindow(W.QMainWindow):
         content.addWidget(self.stack,1)
         outer.addWidget(surface,1)
         self.setCentralWidget(root)
+        from .updates import show as show_updates
+        help_menu = self.menuBar().addMenu("Help")
+        help_menu.addAction("Check for updates…", lambda: show_updates(self))
         self.views={}
         self.pages=Pages(self)
         self.commands={}
@@ -250,7 +253,8 @@ class MainWindow(W.QMainWindow):
     def open_sample(self):
         if self.sample:
             raise ValueError("You are already in the sample workspace.")
-        result=C.QProcess.startDetached(sys.executable,[str(Path(__file__).resolve().parent.parent/"main.py"),"--sample"])
+        args = ["--sample"] if getattr(sys, "frozen", False) else [str(Path(__file__).resolve().parent.parent/"main.py"), "--sample"]
+        result=C.QProcess.startDetached(sys.executable,args)
         if not (result[0] if isinstance(result,tuple) else result):
             raise ValueError("Could not open a separate sample window. Restart StudyOS and try again.")
         self.statusBar().showMessage("Opened a temporary sample window.",4000)

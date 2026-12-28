@@ -1,4 +1,4 @@
-"""Install an extracted StudyOS 0.5.0 release in Patrick's existing checkout."""
+"""Install an extracted StudyOS 1.0.0 release in Patrick's existing checkout."""
 from __future__ import annotations
 from datetime import datetime
 from hashlib import sha256
@@ -52,10 +52,10 @@ def main():
         if dest.is_file() and dest.read_bytes()==data and (name!="run_mac.command" or os.access(dest,os.X_OK)):
             continue
         payload[rel] = data
-    print("Checking v0.5.0 in a temporary workspace. Your coursework stays closed.",flush=True)
+    print("Checking v1.0.0 in a temporary workspace. Your coursework stays closed.",flush=True)
     env = dict(os.environ,STUDYOS_CHECK_ENV=str(LIVE),PYTHONDONTWRITEBYTECODE="1")
     subprocess.run(["bash",str(SOURCE/"run_mac.command"),"--check"],env=env,check=True)
-    backup = LIVE.parent/"StudyOS-source-backups"/datetime.now().strftime("before-0.5.0-%Y%m%d-%H%M%S-%f")
+    backup = LIVE.parent/"StudyOS-source-backups"/datetime.now().strftime("before-1.0.0-%Y%m%d-%H%M%S-%f")
     backup.mkdir(parents=True,mode=0o700)
     for rel in payload:
         if (LIVE/rel).exists():
@@ -78,7 +78,7 @@ def main():
             else:
                 (LIVE/rel).unlink(missing_ok=True)
         raise
-    print(f"StudyOS v0.5.0 is ready. Updated {len(written)} project files in {LIVE}.")
+    print(f"StudyOS v1.0.0 is ready. Updated {len(written)} project files in {LIVE}.")
 
 
 if __name__=="__main__":
