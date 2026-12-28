@@ -9,8 +9,8 @@ import uuid
 from . import schema, writing
 from .store import STATUS, PRIORITY, KINDS
 
-PROTOCOL = "StudyOS-LAN-7/1"
-ORDER = ("terms","courses","modules","readings","lanes","series","categories","projects","assignments","blocks","notes","sources","research_cards","papers","paper_revisions",*schema.FILES, "decks", "flashcards", "review_events", "attempts")
+PROTOCOL = "StudyOS-LAN-8/1"
+ORDER = ("terms","courses","modules","readings","lanes","series","categories","projects","assignments","blocks","notes","sources","research_cards","papers","paper_revisions",*schema.FILES, "decks", "flashcards", "review_events", "attempts", "study_sessions", *schema.V8)
 BUILTINS = {s:str(uuid.uuid5(uuid.NAMESPACE_URL,"studyos:lane:"+s)) for _,s in schema.LANES}
 MAX_ITEMS = 50000
 HEX = re.compile(r"^[0-9a-f]{64}$")
@@ -33,10 +33,12 @@ def valid_id(value):
 
 def structure(db):
     cols,refs = {},{}
-    allowed = {**schema.OLD,**schema.NEW,**schema.V4,**schema.V5,**schema.V6,**schema.V2,**schema.V7}
+    allowed = {**schema.OLD,**schema.NEW,**schema.V4,**schema.V5,**schema.V6,**schema.V2,**schema.V7,**schema.V8}
     for t in ORDER:
         cols[t] = allowed[t].split()[1:] + [v.split()[0] for v in schema.CHANGES.get(t,[])]
         cols[t] += [v.split()[0] for v in schema.EXTRAS.get(t,[])]
+        if t == "study_sessions":
+            cols[t].extend(spec.split()[0] for spec in schema.SESSION_FIELDS)
         if t == "flashcards":
             cols[t].extend(spec.split()[0] for spec in schema.CARD_FIELDS)
         if t in schema.FILES:
@@ -96,7 +98,7 @@ def manifest(db,peer,records):
 
 def check_manifest(m):
     if not isinstance(m,dict) or m.get("protocol")!=PROTOCOL:
-        raise ValueError("Both workspaces must use StudyOS v0.7.0 Local Sync.")
+        raise ValueError("Both workspaces must use StudyOS v0.8.0 Local Sync.")
     for field in ("hashes","base"):
         data = m.get(field)
         if not isinstance(data,dict) or len(data)>MAX_ITEMS:
@@ -158,7 +160,7 @@ def validate_value(t,name,v,ref):
         return
     numbers = ("credits","target","earned","possible","weight","bonus")
     ints = ("position","archived","manual_minutes","estimate","builtin","total","minutes","weighted","goal","week","completed","finished","size",
-            "interval","confidence","remembered","elapsed_s","limit_s","timed_out")
+            "seconds","interval","confidence","remembered","elapsed_s","limit_s","timed_out")
     if name in numbers:
         if type(v) not in (float,int) or not math.isfinite(v) or v<0 or v>1e12 or (name in ("possible","weight") and not v):
             raise ValueError("Invalid score or weight.")
@@ -199,7 +201,7 @@ def validate_batch(db,snap,remote,incoming,expected):
         if uid in BUILTINS.values():
             if t!="lanes" or not data or not data.get("builtin") or BUILTINS.get(data.get("status"))!=uid:
                 raise ValueError("Invalid standard lane.")
-        if t in ("review_events","attempts") and (data is None or uid in snap and snap[uid] != r):
+        if t in ("review_events","attempts","study_goals") and (data is None or uid in snap and snap[uid] != r):
             raise ValueError("A completed study event cannot be changed or deleted.")
         if data is None:
             continue
@@ -211,6 +213,9 @@ def validate_batch(db,snap,remote,incoming,expected):
             raise ValueError("Unexpected record fields. Check the versions on both devices.")
         for f in cols[t]:
             validate_value(t,f,data[wire_name(f,refs[t])],f in refs[t])
+        if t in ("study_sessions",*schema.V8):
+            from .insights import validate_record
+            validate_record(t,data)
         if t in ("review_events", "attempts", "decks", "flashcards"):
             from .exam import validate_record
             validate_record(t, data)

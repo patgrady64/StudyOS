@@ -10,6 +10,7 @@ from .qt import QtCore as C, QtGui as G, QtWidgets as W
 from .store import Store
 from .study import Flashcards, Focus
 from .exam_ui import ExamPrep
+from .insights_ui import Insights
 from .board import StudyBoard, CSS
 from .planner import Planner
 from .grades import Grades
@@ -39,7 +40,8 @@ class MainWindow(W.QMainWindow):
         "Writing": "Draft your paper alongside your outline, research and assignment instructions.",
         "Flashcards": "Build decks, import a CSV and rate your recall after revealing each answer.",
         "Exam Prep": "Choose your cards, practice under a timer and plan for your next exam.",
-        "Focus": "Time and log your study sessions.",
+        "Focus": "Track study time by course, assignment and subject.",
+        "Insights": "Track your goals, review progress and plan what to study next.",
         "Settings": "Manage local data, backups and exports.",
     }
 
@@ -146,6 +148,7 @@ class MainWindow(W.QMainWindow):
             "Flashcards":Flashcards(self),
             "Exam Prep":ExamPrep(self),
             "Focus":Focus(self),
+            "Insights":Insights(self),
             "Settings":Settings(self),
         }
         settings = self.pages["Settings"]
@@ -176,7 +179,7 @@ class MainWindow(W.QMainWindow):
             message(self,"Correct the unsaved title or save error before leaving this page.")
             return
         self.current=name
-        self.title.setText("Writing Studio" if name=="Writing" else name)
+        self.title.setText({"Writing":"Writing Studio","Insights":"Academic Intelligence"}.get(name,name))
         self.subtitle.setText(self.subtitles[name])
         self.nav["Planner" if name=="Calendar" else name].setChecked(True)
         self.stack.setCurrentWidget(self.views[name])

@@ -62,8 +62,8 @@ class TestResearch(Workspace):
         store = Store(path)
         self.assertEqual(A.query(store,"SELECT uid FROM identities WHERE entity='sources'")[0]["uid"],uid)
         self.assertEqual(store.list("sources")[0]["notes"],"Keep")
-        self.assertEqual(len(list(self.base.glob("before-v7-*"))),1)
-        self.assertEqual(A.query(store,"PRAGMA user_version")[0]["user_version"],7)
+        self.assertEqual(len(list(self.base.glob("before-v8-*"))),1)
+        self.assertEqual(A.query(store,"PRAGMA user_version")[0]["user_version"],8)
 
     def test_matching(self):
         self.assertTrue(duplicate({"doi":"https://doi.org/10.4/A"},{"doi":"DOI: 10.4/a"}))

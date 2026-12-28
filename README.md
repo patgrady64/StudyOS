@@ -1,10 +1,12 @@
-# StudyOS v0.7.0 | Exam Preparation
+# StudyOS v0.8.0 | Academic Intelligence
 
-Open [the illustrated offline user guide](StudyOS-Guide.html) or use Settings → Open user guide for step-by-step instructions for Exam Prep, Writing Studio and course management.
+Open [the illustrated offline user guide](StudyOS-Guide.html) or use Settings → Open user guide for step-by-step instructions for Insights, Exam Prep, Writing Studio and course management.
+
+StudyOS works entirely on your Mac. No second device, Android app, account or sync setup is required.
 
 ## Install on Patrick’s Mac
 
-1. In the current app, make a database backup under Settings. Keep it outside the code folder. Quit StudyOS on both computers.
+1. In the current app, make a database backup under Settings. Keep it outside the code folder. Quit StudyOS.
 2. Save the release ZIP in ~/Pat/Downloads/Code. Keep the original filename. The installer uses the existing project at ~/Pat/Code/StudyOS.
 3. Paste this entire block into Terminal. It stops if extraction, testing or installation fails.
 
@@ -12,7 +14,7 @@ Open [the illustrated offline user guide](StudyOS-Guide.html) or use Settings �
       set -e
       cd "$HOME/Pat/Downloads/Code"
       stage="$(mktemp -d)"
-      unzip -q StudyOS-v0.7.0.zip -d "$stage"
+      unzip -q StudyOS-v0.8.0.zip -d "$stage"
       python3 "$stage/StudyOS/install_mac.py"
       cd "$HOME/Pat/Code/StudyOS"
       bash run_mac.command
@@ -22,11 +24,23 @@ The installer checks the files against the release manifest and runs the tests o
 
 The installer backs up changed source files under ~/Pat/Code/StudyOS-source-backups. It preserves Git history, extra files and custom ignore entries. Compare local source customizations to that backup before committing. The installer and its release manifest stay in the extracted folder. They are unnecessary after installation.
 
-Data stays in your normal StudyOS application data directory. First launch migrates older databases to schema 7 and writes a before-v7 backup beside the database. The new schema requires v0.7.0. To roll back, quit the app and restore both the prior source files and a pre-upgrade database using the previous app. Keep a separate copy of newer work.
+Data stays in your normal StudyOS application data directory. First launch migrates older databases to schema 8 and writes a before-v8 backup beside the database. The new schema requires v0.8.0. To roll back, quit the app and restore both the prior source files and a pre-upgrade database using the previous app. Keep a separate copy of newer work.
 
 For a fresh installation extract the whole folder and run bash run_mac.command on macOS or run_windows.bat on Windows. From your installed folder, add --check to run tests. For a temporary practice workspace on Mac, use the command below.
 
     bash run_mac.command --data-dir "$(mktemp -d)"
+
+## Use Academic Intelligence
+
+1. Open Insights → Edit goals. Enter a daily and weekly target in minutes. For example, use 45 and 225 to aim for five 45-minute sessions. Zero turns a goal off. Daily changes apply starting today and weekly changes apply to the current week. Prior weeks keep their targets.
+2. Use Focus to select a course and assignment, type a subject and start a timer. Finish and log saves elapsed time on the date you finish. Pause excludes breaks. For earlier work, use Log time and choose the date. Use Focus → Set subject to label earlier sessions. Remove corrects a duplicate entry.
+3. Overview shows the current week's progress, average session length and your streak. A logged day counts once, whether or not you reached a goal. The current streak can end yesterday until you miss a full calendar day.
+4. Weekly report compares the same part of the previous week. Use Previous, Next or This week. A session is included once in the total and appears in both breakdowns. Practice counts are separate from minutes. Planner blocks and undated StudyBoard manual minutes do not count as dated study time. Use Add reflection, Copy report or Export text.
+5. Workload ranks open tasks by lateness, deadline pressure, priority and whether work is underway. Edit task opens the StudyBoard card. Set planned minutes there. The forecast subtracts linked session time and manual minutes from an estimate. With no estimate, an adjustable 30 minutes of remaining work is assumed. Avoid logging the same time twice. Use Open in Focus to load the assignment, then start the timer.
+6. Choose 7, 14 or 28 days. Per day starts at your daily goal or 60 minutes. Overdue work counts today. Undated items stay in the list but are excluded from totals. The lower table compares cumulative time due and capacity through each day, including weekends, less today's logged time. Peak shortfall is the largest deficit before any deadline. The model is a planning estimate and does not reserve calendar slots.
+7. Semester & grades uses Courses → Terms for term dates. The bar tracks submitted or completed work. The elapsed percentage includes today. A course's study time uses sessions linked to that course within the term. Choose All terms to remove the term filter.
+8. In Grades, select an ungraded assignment → Enter grade → enter possible points and category → Save points only. In Insights change the assumed score to model all known ungraded items together. The default 85% is an editable assumption. Current uses the gradebook calculation. Needed is the average required on remaining modeled items to reach the course target. Weighted courses normalize active category weights. Missing point values and missing required categories are flagged and excluded. A recorded zero counts. A dash means there is insufficient data for that calculation.
+9. History shows goal changes, study-time milestones, streaks, daily and weekly goals reached, reflections and your personal milestones. Manual entries can be removed. Automatic achievements are recomputed from the latest session history. Your existing sessions are preserved with an Unlabeled subject until you assign one.
 
 ## Try Exam Prep
 
@@ -72,7 +86,7 @@ Use a UTF-8, comma-separated file with front and back plus an optional topic. He
 
 ## Sync and compare drafts
 
-Update both desktops to v0.7.0 before syncing. If a draft existed before upgrading it gets an initial revision. The first sync includes papers and their histories, including archived work. Only use trusted devices. A device that already has an independently created paper with the same title will keep its own separate paper.
+If you choose to sync two desktop installations, each must use v0.8.0. If a draft existed before upgrading it gets an initial revision. The first sync includes papers and their histories, including archived work. Only use trusted devices. A device that already has an independently created paper with the same title will keep its own separate paper.
 
 If both sides edit the same paper between syncs, open Sync → Conflicts on one device and compare the text. Use Keep both drafts for manual merging. It immediately makes an independent copy of the other paper, retaining the local paper as the shared original. Resolve any other conflicts and sync again. You can now open each paper from Browse, copy the sections you need into one version, and archive the extra draft. Choosing a single winner instead also preserves both saved histories for the shared paper after sync. A later edit invalidates a pending choice. Closing an unresolved conflict keeps both originals intact.
 
@@ -89,7 +103,7 @@ The tests exercise two temporary desktops over encrypted loopback. Real Wi-Fi di
 
 ## Local Sync on two computers
 
-Use two v0.7.0 desktop workspaces. This release includes no Android client. Try temporary data first.
+Skip this section when using StudyOS on one Mac. For optional desktop sync, use two v0.8.0 workspaces on a trusted network. Try temporary data first.
 
 1. Save edits and finish any running Focus session. On both computers choose Sync in the header or Settings → Local Sync. Pick the IPv4 address for your own Wi-Fi on each machine. Select Start listening on each. Allow local network access if prompted. Keep both windows open.
 2. On the first device select Pair → Create invitation. Keep the code and QR private. On the second, pick the first device from Nearby or enter its displayed IP and port in Pair. Enter the code or paste the scanned invitation. You may also load an invitation QR image. Select Pair. Invitations expire after three minutes or one use.
@@ -97,7 +111,7 @@ Use two v0.7.0 desktop workspaces. This release includes no Android client. Try 
 4. If a conflict appears, compare the copies. Save any text you need before choosing a version. Resolve each on one computer and sync again. No pending changes are applied while conflicts remain. If both devices made opposite choices, clear both choices and decide on one device. If a project or column collides with a separately created item, rename it on one device before retrying.
 5. Sync once more. With no changes, the sent and received record counts should be zero. Close the window to stop listening. Forget revokes the selected local trust entry. Forget on both computers when retiring a device.
 
-Included records are courses, assignments, grade settings, categories, recurrence groups, study plans, columns, projects, notes, sources, research cards, papers and revisions. The exchange includes terms, modules, readings, syllabi, course documents, assignment files and research PDFs. Changes and deletions are shared. Decks, cards, reviews, quiz results and exam records now sync. Focus session logs stay local. On transfer failure, reconnect and choose Sync now again. Files retry from the beginning. Both desktops back up automatically before exchanging changed work.
+Included records are courses, assignments, grade settings, categories, recurrence groups, study plans, columns, projects, notes, sources, research cards, papers and revisions. The exchange includes terms, modules, readings, syllabi, course documents, assignment files and research PDFs. Changes and deletions are shared. Decks, cards, reviews, quiz results and exam records now sync. Study sessions, daily and weekly goal changes, reflections and personal milestones now sync. Reports, streaks and automatic achievements are computed from the shared records. On transfer failure, reconnect and choose Sync now again. Files retry from the beginning. Both desktops back up automatically before exchanging changed work.
 
 Never copy the private device folder to another computer. Database backups preserve record IDs. If you need to seed a second workspace containing the same work, restore a current backup into a new empty workspace instead of importing the same work separately. Independently created records have different IDs.
 
@@ -126,10 +140,10 @@ After testing, review the changed files and commit only the release files you in
 
     git status --short
     git diff --stat
-    git add -- README.md ROADMAP.md CHANGELOG.md SYNC_MODEL.md StudyOS-Guide.html examples/exam-cards.csv run_mac.command studyos/__init__.py studyos/app.py studyos/store.py studyos/schema.py studyos/exchange.py studyos/study.py studyos/flashcards.py studyos/exam.py studyos/exam_ui.py studyos/calendar6.py studyos/library6.py studyos/materials.py studyos/ui.py tests/test_exam.py tests/test_v3.py tests/test_v4.py tests/test_studio.py tests/test_management.py
+    git add -- README.md ROADMAP.md CHANGELOG.md SYNC_MODEL.md StudyOS-Guide.html run_mac.command studyos/__init__.py studyos/app.py studyos/calendar6.py studyos/exchange.py studyos/grades.py studyos/insights.py studyos/insights_ui.py studyos/schema.py studyos/store.py studyos/study.py studyos/ui.py tests/test_exam.py tests/test_insights.py tests/test_management.py tests/test_studio.py tests/test_v3.py tests/test_v4.py
     git diff --cached --stat
-    git commit -m "v0.7.0 - Add exam preparation and synchronize study history without duplicate results"
-    git tag -a v0.7.0 -m "StudyOS Exam Preparation"
+    git commit -m "v0.8.0 - Academic Intelligence, study goals, forecasts and synchronized activity history"
+    git tag -a v0.8.0 -m "StudyOS Academic Intelligence"
 
 ## Formatting references
 

@@ -202,6 +202,14 @@ class Grades(Page):
                 if confirm(dlg,"Mark this assignment ungraded and remove its extra credit?"):
                     save(True)
                     dlg.accept()
-            dlg.buttons(save,"Save grade",[action(dlg,"Mark ungraded",clear_score)])
+            def save_points():
+                save(True)
+                dlg.accept()
+            if r["earned"] is None:
+                f.addRow(text_label("Use Save points only to include this item in Insights without entering a score.","caption3",True))
+                extra = action(dlg,"Save points only",save_points)
+            else:
+                extra = action(dlg,"Mark ungraded",clear_score)
+            dlg.buttons(save,"Save grade",[extra])
         if dlg.exec():
             self.draw()

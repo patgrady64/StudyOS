@@ -1,4 +1,4 @@
-"""Version 7. Keep the original v3 migration intact for older databases."""
+"""Version 8. Keep the original v3 migration intact for older databases."""
 from __future__ import annotations
 
 from datetime import datetime, timezone
@@ -7,7 +7,7 @@ import sqlite3
 
 from . import writing
 
-VERSION = 7
+VERSION = 8
 OLD = {
     "courses": "id code name instructor term color detail created_at",
     "assignments": "id course_id title kind due_date status priority detail created_at",
@@ -64,7 +64,13 @@ V7 = {
 }
 CARD_FIELDS = ("deck_id INTEGER REFERENCES decks(id) ON DELETE SET NULL",
                "topic TEXT NOT NULL DEFAULT ''")
-TABLES = V6_TABLES + tuple(V7)
+V7_TABLES = V6_TABLES + tuple(V7)
+V8 = {
+    "study_goals": "id period day minutes stamp",
+    "study_history": "id kind day body stamp",
+}
+SESSION_FIELDS = ("subject TEXT NOT NULL DEFAULT ''", "origin TEXT NOT NULL DEFAULT 'Focus'")
+TABLES = V7_TABLES + tuple(V8)
 EXTRAS = {
     "courses":["term_id INTEGER REFERENCES terms(id) ON DELETE SET NULL"]+
               [k+" TEXT NOT NULL DEFAULT ''" for k in ("email","phone","office","hours")],
@@ -123,7 +129,7 @@ def configure(db):
 
 
 def validate(db, version):
-    if version not in (1, 2, 3, 4, 5, 6, 7):
+    if version not in (1, 2, 3, 4, 5, 6, 7, 8):
         raise ValueError("Unknown database version. Check for a newer release of StudyOS.")
     expected = dict(OLD)
     if version >= 2:
@@ -145,6 +151,9 @@ def validate(db, version):
     if version >= 7:
         expected.update(V7)
         expected["flashcards"] += " deck_id topic"
+    if version >= 8:
+        expected.update(V8)
+        expected["study_sessions"] += " subject origin"
     tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     for name, fields in expected.items():
         if name not in tables or not set(fields.split()) <= {r[1] for r in db.execute(f"PRAGMA table_info({name})")}:
@@ -153,7 +162,7 @@ def validate(db, version):
         raise ValueError("Database integrity check failed. The original has been kept.")
     if version >= 3:
         triggers = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='trigger'")}
-        for table in (TABLES if version==7 else V6_TABLES if version==6 else V5_TABLES if version==5 else V4_TABLES if version==4 else V3_TABLES):
+        for table in (TABLES if version==8 else V7_TABLES if version==7 else V6_TABLES if version==6 else V5_TABLES if version==5 else V4_TABLES if version==4 else V3_TABLES):
             if any(f"track_{table}_{op}" not in triggers for op in ("insert","update","delete")):
                 raise ValueError(f"Missing change tracking for {table}.")
             if db.execute(f"""SELECT 1 FROM {table} t LEFT JOIN identities m
@@ -319,7 +328,7 @@ def upgrade_v6(db,base,allow_empty=False):
     validate(db,6)
 
 
-def upgrade(db, base, allow_empty=False):
+def upgrade_v7(db, base, allow_empty=False):
     if db.execute("PRAGMA user_version").fetchone()[0] == 7:
         validate(db, 7)
         return
@@ -350,6 +359,30 @@ def upgrade(db, base, allow_empty=False):
     validate(db, 7)
 
 
+def upgrade(db, base, allow_empty=False):
+    if db.execute("PRAGMA user_version").fetchone()[0] == VERSION:
+        validate(db, VERSION)
+        return
+    upgrade_v7(db, base, allow_empty)
+    if not db.in_transaction:
+        db.execute("BEGIN IMMEDIATE")
+    for spec in SESSION_FIELDS:
+        db.execute("ALTER TABLE study_sessions ADD COLUMN " + spec)
+    db.execute("CREATE INDEX sessions_by_day ON study_sessions(day,course_id)")
+    db.execute("""CREATE TABLE study_goals(
+        id INTEGER PRIMARY KEY, period TEXT NOT NULL CHECK(period IN ('Daily','Weekly')),
+        day TEXT NOT NULL, minutes INTEGER NOT NULL CHECK(minutes BETWEEN 0 AND 10080),
+        stamp TEXT NOT NULL)""")
+    db.execute("CREATE INDEX targets_by_day ON study_goals(period,day,stamp)")
+    db.execute("""CREATE TABLE study_history(
+        id INTEGER PRIMARY KEY, kind TEXT NOT NULL CHECK(kind IN ('Milestone','Reflection')),
+        day TEXT NOT NULL, body TEXT NOT NULL, stamp TEXT NOT NULL)""")
+    for name in V8:
+        track(db,name)
+    db.execute("PRAGMA user_version=8")
+    validate(db,8)
+
+
 def identify_pdf(db,key):
     # A source can only have one copy of a given PDF. Use the same ID if two
     # devices attached it independently, or both upgraded a shared v5 backup.
@@ -370,10 +403,10 @@ def verify_files(db):
 def initialize(store, base):
     with store.connection() as db:
         version = db.execute("PRAGMA user_version").fetchone()[0]
-        if version in (1,2,3,4,5,6):
+        if version in (1,2,3,4,5,6,7):
             validate(db,version)
             stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S-%f")
-            store.backup(store.path.with_name(f"before-v7-{stamp}.sqlite3"))
+            store.backup(store.path.with_name(f"before-v8-{stamp}.sqlite3"))
         upgrade(db, base, allow_empty=True)
 
 
@@ -388,6 +421,8 @@ def prepare_restore(path, base):
             verify_files(db)
             from .exam import verify_history
             verify_history(db)
+            from .insights import verify_activity
+            verify_activity(db)
             for (payload,) in db.execute("SELECT payload FROM paper_revisions"):
                 writing.unpack(payload)
     finally:

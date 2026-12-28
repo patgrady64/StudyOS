@@ -303,6 +303,8 @@ class Store:
                         schema.verify_files(target)
                         from .exam import verify_history
                         verify_history(target)
+                        from .insights import verify_activity
+                        verify_activity(target)
                 finally:
                     target.close()
             os.replace(tmp, dest)

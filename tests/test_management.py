@@ -70,10 +70,10 @@ class Management(Workspace):
         self.assertEqual(M.file_bytes(s,M.all_files(s)[0]),b"file")
         self.assertEqual(s.get("papers",1)["draft"],"Keep this")
         self.assertEqual(len(A.query(s,"SELECT * FROM paper_revisions")),1)
-        with sqlite3.connect(next(path.parent.glob("before-v7-*"))) as old:
+        with sqlite3.connect(next(path.parent.glob("before-v8-*"))) as old:
             self.assertEqual(old.execute("PRAGMA user_version").fetchone()[0],5)
         old.close()
-        self.assertEqual(schema.changes(Store(path))["schema"],7)
+        self.assertEqual(schema.changes(Store(path))["schema"],8)
 
     def test_course_module_reading_and_term(self):
         s = self.a

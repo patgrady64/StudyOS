@@ -425,6 +425,7 @@ class Dashboard(Page):
         self.exam_count = label("","muted",True)
         self.exam_count.setTextFormat(Qt.PlainText)
         exam_row.addWidget(self.exam_count,1)
+        exam_row.addWidget(button("Insights",lambda:main.navigate("Insights")))
         exam_row.addWidget(self.exam_button)
         l.addLayout(exam_row)
         self.layout.addWidget(welcome)

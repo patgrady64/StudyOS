@@ -1,8 +1,18 @@
+# StudyOS roadmap · v0.8.0
+
+Academic Intelligence adds time tracking, goals, reports and progress projections. Study sessions, changes to goals and personal history can be exchanged by desktop workspaces. All features work on one Mac. The Android app is a separate future project.
+
+## Next · v0.9.0
+
+See devmap.md for the planned sync, reliability and polish work. Automatic background transfers are outside v0.8.0.
+
+## Earlier releases
+
 # StudyOS roadmap · v0.7.0
 
 Exam Preparation brings course decks, CSV import, recall ratings, quizzes, timed practice, countdowns, study plans, guides and exam history to both desktops. Local Sync now transfers individual reviews and practice attempts. Sunday remains the first day in Planner.
 
-## Next · v0.8.0 Academic Intelligence
+## Original v0.8.0 plan
 
 The next milestone covers goals, time by course and subject, reports, semester progress, workload, grade projections, recommendations, streaks and achievements. Preserve the existing event IDs when calculating study statistics.
 

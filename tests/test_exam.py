@@ -49,7 +49,7 @@ class TestStudyData(Workspace):
         s = Store(source)
         old, = E.cards(s,E.UNFILED)
         self.assertEqual((old["uid"],old["due"],old["interval"],old["seen"]),(uid,"2026-08-04",8,0))
-        backup, = self.base.glob("before-v7-*")
+        backup, = self.base.glob("before-v8-*")
         with sqlite3.connect(backup) as db:
             self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0],6)
         db.close()

@@ -1,8 +1,8 @@
-# StudyOS v7 local data exchange
+# StudyOS v8 local data exchange
 
 ## Scope
 
-The v3 local identity journal continues to track changes. The LAN protocol StudyOS-LAN-7/1 uses stable UUIDs, per-peer agreed record digests and deletion markers. Each exchange includes a complete digest manifest. Only new, modified, deleted or conflicting record bodies cross the network. Unchanged records still cost a digest entry. Preferences and local device credentials are excluded. Frames use a four-byte unsigned big-endian length and JSON in UTF-8, limited to 32 MiB each. The manifest limit is 50,000 records per workspace. Large transfers require future batching.
+The v3 local identity journal continues to track changes. The LAN protocol StudyOS-LAN-8/1 uses stable UUIDs, per-peer agreed record digests and deletion markers. Each exchange includes a complete digest manifest. Only new, modified, deleted or conflicting record bodies cross the network. Unchanged records still cost a digest entry. Preferences and local device credentials are excluded. Frames use a four-byte unsigned big-endian length and JSON in UTF-8, limited to 32 MiB each. The manifest limit is 50,000 records per workspace. Large transfers require future batching.
 
 Each body consists of the entity name followed by a field object or null for deletion. Local foreign keys become UUID fields. Standard columns use shared identifiers derived from the four statuses. Inserts allocate new local keys before references are resolved. No peer-supplied SQL or filesystem paths are executed.
 
@@ -43,10 +43,20 @@ The full workspace backup includes database-resident settings, learning logs, fi
 
 ## Exam Preparation
 
-Use v0.7.0 on both desktops. Decks and flashcards follow the normal edit and conflict rules. Their course and deck references resolve by UUID. Schema 7 retains the last due date and interval from the old card as the starting point for review scheduling. Old review counts cannot be inferred from those two values.
+Optional desktop sync requires v0.8.0 for each participant. Decks and flashcards follow the normal edit and conflict rules. Their course and deck references resolve by UUID. Schema 7 retains the last due date and interval from the old card as the starting point for review scheduling. Old review counts cannot be inferred from those two values.
 
 A rating creates one review event with a unique ID, card UUID, UTC timestamp, local calendar day, outcome and confidence. Review order is UTC timestamp then event ID, including when timestamps tie. Each device derives the next review from this ordered set. A completed quiz or practice exam is a single event with a unique ID, optional exam and deck UUIDs, timing, mode and question snapshots. One question contributes one observation per attempt. A timeout uses the same completion path and ID as submitting by hand. Quiz answers do not generate extra review events. Score, weakness and counts are derived locally from the same evidence on each desktop.
 
 Sync exchanges these events by identity. Repeated transfer, missing acknowledgements and backups with identical IDs cannot create extra results. Two real reviews on separate machines count separately even on the same day. Completed records cannot be overwritten by a sync. Snapshots remain readable after an edit or deletion. Import a CSV on one desktop and sync it to the other. Independent deck creations and imports on different desktops have separate identities.
 
-Scheduled exams use the existing assignment record. A planned study block uses the exam UUID, deck scope and date for identity. Generating the same plan twice leaves previously scheduled days alone. Different edits to the same day use the standard conflict screen. A saved guide is a regular note. Exported text, unfinished quizzes and Focus logs stay local.
+Scheduled exams use the existing assignment record. A planned study block uses the exam UUID, deck scope and date for identity. Generating the same plan twice leaves previously scheduled days alone. Different edits to the same day use the standard conflict screen. A saved guide is a regular note. Exported text and unfinished quizzes stay local.
+
+## Academic Intelligence
+
+One desktop is sufficient. Sync remains an optional desktop feature. Data is stored locally even if the computer never pairs. An Android app is not included.
+
+Schema 8 retains each existing study session and its identity. Legacy rows receive an empty subject and Focus as the source. Sessions exchange UUIDs, course and assignment UUID links, the study day, duration in seconds, subject and origin. A Focus run gets an ID when started and a manual entry gets an ID when its form opens. Multiple saves of that same record are idempotent. Two genuine sessions with the same date and duration remain distinct. Removing a session sends a deletion marker. A renamed subject follows the normal record conflict rules.
+
+Study goals are individual revisions to Daily or Weekly, shared by UUID. A zero turns off the selected target. Use the most recent effective day on or before the requested day, then UTC timestamp, then UUID. Daily reports use the target in force on each day. Weekly reports use the target in force on the last day covered by the report. Each changes independently. A synced history entry contains a dated personal milestone or reflection. Deleting an entry is shared. The activity dates use the recorded calendar day. Quiz and exam timestamps appear in the local time zone, matching Exam Prep history.
+
+A merge exchanges records, never counters, charts, predicted grades or achievement totals. After each merge the UI reads the combined records and rebuilds reports, streaks and automatic achievements. A milestone that only becomes possible after merging is visible on each workspace. Corrections can remove automatic achievements. Weekly reporting honors the local Sunday or Monday preference. Use the same calendar preference and reporting date when comparing reports. The time budget, forecast assumptions and selected report week are view controls.

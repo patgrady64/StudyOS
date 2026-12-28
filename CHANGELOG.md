@@ -1,3 +1,12 @@
+# v0.8.0 · Academic Intelligence
+
+- Added Insights to the sidebar and Dashboard. Set daily and weekly goals, view daily activity and streaks, and see a suggested assignment to work on next.
+- Added subject labels to Focus and a dated manual time log. Correct labels or remove a session from Focus history.
+- Added weekly reports with course and subject breakdowns, practice results, week-to-date comparisons, reflections and text export.
+- Added workload and semester views with daily capacity, deadline shortfalls, assignment completion and weighted grade scenarios. Grades can now save possible points on ungraded work directly.
+- Added an achievement timeline, personal milestones and goal history. Automatic awards and statistics are recalculated after corrections and sync.
+- Added schema 8, preserving Focus identities and previous study data. Local Sync exchanges study sessions, goals, reflections and milestones. Includes 23 new tests.
+
 # v0.7.0 · Exam Preparation
 
 - Organize flashcards into course decks, import UTF-8 CSVs and rate recall from 1 to 5. Search decks and card topics across the workspace.
