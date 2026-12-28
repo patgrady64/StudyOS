@@ -1,6 +1,6 @@
-# StudyOS v0.6.0 | Course & Document Management
+# StudyOS v0.7.0 | Exam Preparation
 
-Open [the illustrated offline user guide](StudyOS-Guide.html) or use Settings → Open user guide for step-by-step instructions for Writing Studio and this release.
+Open [the illustrated offline user guide](StudyOS-Guide.html) or use Settings → Open user guide for step-by-step instructions for Exam Prep, Writing Studio and course management.
 
 ## Install on Patrick’s Mac
 
@@ -12,7 +12,7 @@ Open [the illustrated offline user guide](StudyOS-Guide.html) or use Settings �
       set -e
       cd "$HOME/Pat/Downloads/Code"
       stage="$(mktemp -d)"
-      unzip -q StudyOS-v0.6.0.zip -d "$stage"
+      unzip -q StudyOS-v0.7.0.zip -d "$stage"
       python3 "$stage/StudyOS/install_mac.py"
       cd "$HOME/Pat/Code/StudyOS"
       bash run_mac.command
@@ -22,13 +22,34 @@ The installer checks the files against the release manifest and runs the tests o
 
 The installer backs up changed source files under ~/Pat/Code/StudyOS-source-backups. It preserves Git history, extra files and custom ignore entries. Compare local source customizations to that backup before committing. The installer and its release manifest stay in the extracted folder. They are unnecessary after installation.
 
-Data stays in your normal StudyOS application data directory. First launch migrates older databases to schema 6 and writes a before-v6 backup beside the database. The new schema requires v0.6.0. To roll back, quit the app and restore both the prior source files and a pre-upgrade database using the previous app. Keep a separate copy of newer work.
+Data stays in your normal StudyOS application data directory. First launch migrates older databases to schema 7 and writes a before-v7 backup beside the database. The new schema requires v0.7.0. To roll back, quit the app and restore both the prior source files and a pre-upgrade database using the previous app. Keep a separate copy of newer work.
 
 For a fresh installation extract the whole folder and run bash run_mac.command on macOS or run_windows.bat on Windows. From your installed folder, add --check to run tests. For a temporary practice workspace on Mac, use the command below.
 
     bash run_mac.command --data-dir "$(mktemp -d)"
 
-## Set up a course in v0.6.0
+## Try Exam Prep
+
+1. Open Flashcards → + Deck. Name the deck and optionally pick a course. Earlier cards appear in Unfiled cards with their due dates intact. Select an existing card and use Edit card to move it. Removing a deck keeps its cards.
+2. Choose Import CSV and open examples/exam-cards.csv, or use + Card. Check the preview. Import on one desktop, then sync. The importer skips matching question and answer pairs within the same deck, ignoring case and extra whitespace.
+3. Select Review due. Think of the answer, click Reveal, choose a confidence from 1 to 5, then Again or Remembered. Each due card appears once per round. Again makes it due today. Remembered starts at one day and doubles the previous interval up to 365 days.
+4. Choose Exam Prep → + Exam. Enter a name, course and date. The new entry is an Exam in Assignments. You can also use a dated Exam you already have. Dashboard shows the nearest open exam. The selector lists upcoming exams for the chosen course. Choose No linked exam for general practice.
+5. On Practice choose Multiple choice, Written or Mixed. Set the question count and choose Start quiz or set minutes and choose Timed practice exam. Multiple choice needs at least two distinct prompts with different answers. Mixed alternates formats and uses written questions if there are no alternatives. A run uses up to 100 cards without replacement.
+6. Use Back and Next to revise answers and optionally rate your confidence. Submit finishes immediately. A timer submits automatically at zero. Blank answers count as misses. Written answers must match the card after ignoring case and differences in whitespace. Punctuation and wording still matter. Quit discards the unfinished attempt.
+7. Open History to inspect results, elapsed time, your answers and the answer key. Select Scheduled exams for assignments and grades. Practice scores never change course grades. Choose All courses and All decks for the full history, including removed cards.
+8. What to practice flags a miss in the latest five tries or confidence of 1 or 2 on the latest try. A review and a quiz answer each count once. Double-click a row to study that card, or use Weak cards only for a focused quiz.
+9. Study plan spreads sessions through the day before the exam, starting today. Choose a start time, duration and number of sessions, inspect each day and select Add to Planner. For an exam today, choose a time before it starts. Adding again keeps existing days for the same deck and exam. Edit or remove those sessions in Planner.
+10. Study guide groups answers by topic. Use Weak cards only to focus the list. Save to Notes creates a separate editable copy each time. Export text writes a UTF-8 file.
+
+### Make a CSV
+
+Use a UTF-8, comma-separated file with front and back plus an optional topic. Headings can also be question and answer. Without headings use that column order. Quote values containing commas, quotes or newlines. Each file may contain up to 5,000 cards and 8 MiB. Invalid rows cancel the entire import. See [the sample deck](examples/exam-cards.csv).
+
+    front,back,topic
+    How many bits are in an IPv4 address?,32,Addressing
+    Which protocol resolves domain names to IP addresses?,DNS,Name resolution
+
+## Set up a course
 
 1. Use Courses → Terms to create or date a term. On the Courses page, select + New course or Edit course, choose a term and record instructor contacts and office hours.
 2. Choose Overview → Import syllabus. Check the year for short dates. Review the editable suggestions and check only the deadlines you need. Add missing rows manually. Unchecked rows stay out of Assignments. No OCR is included.
@@ -51,7 +72,7 @@ For a fresh installation extract the whole folder and run bash run_mac.command o
 
 ## Sync and compare drafts
 
-Update both desktops to v0.6.0 before syncing. If a draft existed before upgrading it gets an initial revision. The first sync includes papers and their histories, including archived work. Only use trusted devices. A device that already has an independently created paper with the same title will keep its own separate paper.
+Update both desktops to v0.7.0 before syncing. If a draft existed before upgrading it gets an initial revision. The first sync includes papers and their histories, including archived work. Only use trusted devices. A device that already has an independently created paper with the same title will keep its own separate paper.
 
 If both sides edit the same paper between syncs, open Sync → Conflicts on one device and compare the text. Use Keep both drafts for manual merging. It immediately makes an independent copy of the other paper, retaining the local paper as the shared original. Resolve any other conflicts and sync again. You can now open each paper from Browse, copy the sections you need into one version, and archive the extra draft. Choosing a single winner instead also preserves both saved histories for the shared paper after sync. A later edit invalidates a pending choice. Closing an unresolved conflict keeps both originals intact.
 
@@ -68,7 +89,7 @@ The tests exercise two temporary desktops over encrypted loopback. Real Wi-Fi di
 
 ## Local Sync on two computers
 
-Use two v0.6.0 desktop workspaces. This release includes no Android client. Try temporary data first.
+Use two v0.7.0 desktop workspaces. This release includes no Android client. Try temporary data first.
 
 1. Save edits and finish any running Focus session. On both computers choose Sync in the header or Settings → Local Sync. Pick the IPv4 address for your own Wi-Fi on each machine. Select Start listening on each. Allow local network access if prompted. Keep both windows open.
 2. On the first device select Pair → Create invitation. Keep the code and QR private. On the second, pick the first device from Nearby or enter its displayed IP and port in Pair. Enter the code or paste the scanned invitation. You may also load an invitation QR image. Select Pair. Invitations expire after three minutes or one use.
@@ -76,7 +97,7 @@ Use two v0.6.0 desktop workspaces. This release includes no Android client. Try 
 4. If a conflict appears, compare the copies. Save any text you need before choosing a version. Resolve each on one computer and sync again. No pending changes are applied while conflicts remain. If both devices made opposite choices, clear both choices and decide on one device. If a project or column collides with a separately created item, rename it on one device before retrying.
 5. Sync once more. With no changes, the sent and received record counts should be zero. Close the window to stop listening. Forget revokes the selected local trust entry. Forget on both computers when retiring a device.
 
-Included records are courses, assignments, grade settings, categories, recurrence groups, study plans, columns, projects, notes, sources, research cards, papers and revisions. The exchange includes terms, modules, readings, syllabi, course documents, assignment files and research PDFs. Changes and deletions are shared. Flashcards and learning logs stay local. On transfer failure, reconnect and choose Sync now again. Files retry from the beginning. Both desktops back up automatically before exchanging changed work.
+Included records are courses, assignments, grade settings, categories, recurrence groups, study plans, columns, projects, notes, sources, research cards, papers and revisions. The exchange includes terms, modules, readings, syllabi, course documents, assignment files and research PDFs. Changes and deletions are shared. Decks, cards, reviews, quiz results and exam records now sync. Focus session logs stay local. On transfer failure, reconnect and choose Sync now again. Files retry from the beginning. Both desktops back up automatically before exchanging changed work.
 
 Never copy the private device folder to another computer. Database backups preserve record IDs. If you need to seed a second workspace containing the same work, restore a current backup into a new empty workspace instead of importing the same work separately. Independently created records have different IDs.
 
@@ -89,6 +110,8 @@ From two separate Terminal tabs run these commands, one per tab, from ~/Pat/Code
 In both windows choose 127.0.0.1 on the Sync screen. Use manual IP and port for this test. Add a sample note in one workspace and a source in the other. Verify both appear on each side, then change the same note differently in each and verify the conflict. A test on one computer cannot verify Wi-Fi discovery, firewalls or a different operating system.
 
 ## Release checklist
+
+- Import the sample CSV twice on one device. Confirm it still has 12 cards. Sync, work offline on both desktops, then sync twice. Check History and confirm the last sync reports zero changes.
 
 - Reopen both assignment forms and verify contrast in dark appearance.
 - Open an older database copy and verify assignments, projects, notes, sources, attachments and grades.
@@ -103,10 +126,10 @@ After testing, review the changed files and commit only the release files you in
 
     git status --short
     git diff --stat
-    git add -- .gitignore README.md ROADMAP.md CHANGELOG.md SYNC_MODEL.md StudyOS-Guide.html requirements.txt run_mac.command run_windows.bat studyos/__init__.py studyos/app.py studyos/store.py studyos/schema.py studyos/lan.py studyos/exchange.py studyos/sync_ui.py studyos/academic.py studyos/board.py studyos/courses6.py studyos/calendar6.py studyos/library6.py studyos/materials.py studyos/ui.py studyos/planner.py studyos/research4.py studyos/studio.py tests/test_v3.py tests/test_v4.py tests/test_studio.py tests/test_management.py
+    git add -- README.md ROADMAP.md CHANGELOG.md SYNC_MODEL.md StudyOS-Guide.html examples/exam-cards.csv run_mac.command studyos/__init__.py studyos/app.py studyos/store.py studyos/schema.py studyos/exchange.py studyos/study.py studyos/flashcards.py studyos/exam.py studyos/exam_ui.py studyos/calendar6.py studyos/library6.py studyos/materials.py studyos/ui.py tests/test_exam.py tests/test_v3.py tests/test_v4.py tests/test_studio.py tests/test_management.py
     git diff --cached --stat
-    git commit -m "Add term and course management, document previews, calendar files and verified attachment sync"
-    git tag -a v0.6.0 -m "StudyOS Course and Document Management"
+    git commit -m "v0.7.0 - Add exam preparation and synchronize study history without duplicate results"
+    git tag -a v0.7.0 -m "StudyOS Exam Preparation"
 
 ## Formatting references
 

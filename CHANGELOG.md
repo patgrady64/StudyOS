@@ -1,3 +1,16 @@
+# v0.7.0 · Exam Preparation
+
+- Organize flashcards into course decks, import UTF-8 CSVs and rate recall from 1 to 5. Search decks and card topics across the workspace.
+- Take multiple-choice, written and mixed quizzes or timed exams with automatic submission. Revisit questions, answers and scores in History.
+- Track the next exam on Dashboard. Schedule exams through Assignments, send study sessions to Planner and save study guides to Notes or text.
+- Prioritize cards missed in the last five tries or rated 1 or 2 on the latest try.
+- Upgrade to schema 7, preserving card identities, due dates and intervals. Sync decks, cards, review events and completed attempts with paired v0.7.0 desktops. Replaying a transfer does not increase the counts.
+- Add 19 automated tests, an illustrated guide and a networking deck to try.
+
+# v0.6.1 · Sunday-first calendars
+
+- Start Planner weeks and date pickers on Sunday.
+
 # v0.6.0 · Course & Document Management
 
 - Added academic terms, course contacts and office hours, modules, linked lecture notes, reading progress and assignment rubrics.

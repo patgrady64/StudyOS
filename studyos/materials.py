@@ -240,7 +240,7 @@ INDEX = {
     "projects":"name", "blocks":"title notes day start",
     "notes":"title body tags", "papers":"title draft outline instructions rubric",
     "sources":"title author journal publisher year doi url tags notes credibility rationale",
-    "research_cards":"title body annotation tags locator stage", "flashcards":"front back"
+    "research_cards":"title body annotation tags locator stage", "decks":"name", "flashcards":"front back topic"
 }
 
 

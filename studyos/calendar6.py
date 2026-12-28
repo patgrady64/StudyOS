@@ -8,7 +8,7 @@ from icalendar import Calendar, Event
 
 def payload(store,course=None):
     calendar = Calendar()
-    calendar.add("prodid","-//PGDevHouse//StudyOS 0.6.0//EN")
+    calendar.add("prodid","-//PGDevHouse//StudyOS 0.7.0//EN")
     calendar.add("version","2.0")
     count = 0
     with store.connection() as db:

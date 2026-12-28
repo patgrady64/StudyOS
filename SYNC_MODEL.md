@@ -1,8 +1,8 @@
-# StudyOS v6 local data exchange
+# StudyOS v7 local data exchange
 
 ## Scope
 
-The v3 local identity journal continues to track changes. The LAN protocol StudyOS-LAN-6/1 uses stable UUIDs, per-peer agreed record digests and deletion markers. Each exchange includes a complete digest manifest. Only new, modified, deleted or conflicting record bodies cross the network. Unchanged records still cost a digest entry. Preferences and local device credentials are excluded. Frames use a four-byte unsigned big-endian length and JSON in UTF-8, limited to 32 MiB each. The manifest limit is 50,000 records per workspace. Large transfers require future batching.
+The v3 local identity journal continues to track changes. The LAN protocol StudyOS-LAN-7/1 uses stable UUIDs, per-peer agreed record digests and deletion markers. Each exchange includes a complete digest manifest. Only new, modified, deleted or conflicting record bodies cross the network. Unchanged records still cost a digest entry. Preferences and local device credentials are excluded. Frames use a four-byte unsigned big-endian length and JSON in UTF-8, limited to 32 MiB each. The manifest limit is 50,000 records per workspace. Large transfers require future batching.
 
 Each body consists of the entity name followed by a field object or null for deletion. Local foreign keys become UUID fields. Standard columns use shared identifiers derived from the four statuses. Inserts allocate new local keys before references are resolved. No peer-supplied SQL or filesystem paths are executed.
 
@@ -40,3 +40,13 @@ Assignments, research PDFs and library files send their name, parent links, size
 A receiving peer validates the metadata first. It stages files in a private temporary directory, uses UUIDs as temporary filenames and checks the exact byte count and digest. It rechecks bytes before writing the transaction, uses remapped local keys, and verifies file integrity before commit. A failed transfer can be retried with Sync now. There is no partial-file resume. Retain enough free space for backups, staged files and SQLite transactions. Automatic backups accumulate until the user removes them.
 
 The full workspace backup includes database-resident settings, learning logs, file contents and revisions. Restoring clears old agreement digests and unresolved choices. Keys and trust records are kept separately on each desktop.
+
+## Exam Preparation
+
+Use v0.7.0 on both desktops. Decks and flashcards follow the normal edit and conflict rules. Their course and deck references resolve by UUID. Schema 7 retains the last due date and interval from the old card as the starting point for review scheduling. Old review counts cannot be inferred from those two values.
+
+A rating creates one review event with a unique ID, card UUID, UTC timestamp, local calendar day, outcome and confidence. Review order is UTC timestamp then event ID, including when timestamps tie. Each device derives the next review from this ordered set. A completed quiz or practice exam is a single event with a unique ID, optional exam and deck UUIDs, timing, mode and question snapshots. One question contributes one observation per attempt. A timeout uses the same completion path and ID as submitting by hand. Quiz answers do not generate extra review events. Score, weakness and counts are derived locally from the same evidence on each desktop.
+
+Sync exchanges these events by identity. Repeated transfer, missing acknowledgements and backups with identical IDs cannot create extra results. Two real reviews on separate machines count separately even on the same day. Completed records cannot be overwritten by a sync. Snapshots remain readable after an edit or deletion. Import a CSV on one desktop and sync it to the other. Independent deck creations and imports on different desktops have separate identities.
+
+Scheduled exams use the existing assignment record. A planned study block uses the exam UUID, deck scope and date for identity. Generating the same plan twice leaves previously scheduled days alone. Different edits to the same day use the standard conflict screen. A saved guide is a regular note. Exported text, unfinished quizzes and Focus logs stay local.

@@ -9,6 +9,7 @@ from . import __version__
 from .qt import QtCore as C, QtGui as G, QtWidgets as W
 from .store import Store
 from .study import Flashcards, Focus
+from .exam_ui import ExamPrep
 from .board import StudyBoard, CSS
 from .planner import Planner
 from .grades import Grades
@@ -36,7 +37,8 @@ class MainWindow(W.QMainWindow):
         "Research": "Evaluate sources, connect evidence to projects and prepare your bibliography.",
         "Notes": "Capture and organize course and assignment notes.",
         "Writing": "Draft your paper alongside your outline, research and assignment instructions.",
-        "Flashcards": "Practice active recall and review due cards.",
+        "Flashcards": "Build decks, import a CSV and rate your recall after revealing each answer.",
+        "Exam Prep": "Choose your cards, practice under a timer and plan for your next exam.",
         "Focus": "Time and log your study sessions.",
         "Settings": "Manage local data, backups and exports.",
     }
@@ -142,6 +144,7 @@ class MainWindow(W.QMainWindow):
             "Notes":EditorPage(self,"notes"),
             "Writing":WritingStudio(self),
             "Flashcards":Flashcards(self),
+            "Exam Prep":ExamPrep(self),
             "Focus":Focus(self),
             "Settings":Settings(self),
         }

@@ -419,6 +419,14 @@ class Dashboard(Page):
         l.setContentsMargins(0,0,0,4)
         self.greeting = label("", "sectionTitle")
         l.addWidget(self.greeting)
+        self.exam_button = button("Exam Prep",self.exam_prep)
+        self.exam_button.setObjectName("primary")
+        exam_row = W.QHBoxLayout()
+        self.exam_count = label("","muted",True)
+        self.exam_count.setTextFormat(Qt.PlainText)
+        exam_row.addWidget(self.exam_count,1)
+        exam_row.addWidget(self.exam_button)
+        l.addLayout(exam_row)
         self.layout.addWidget(welcome)
         metrics = W.QHBoxLayout()
         metrics.setSpacing(13)
@@ -459,8 +467,24 @@ class Dashboard(Page):
         bottom.addWidget(quick, 1)
         self.layout.addLayout(bottom, 1)
 
+    def exam_prep(self):
+        from .board import set_key
+        from .exam import active_exams
+        upcoming = active_exams(self.store)
+        self.main.navigate("Exam Prep")
+        if upcoming and self.main.current == "Exam Prep":
+            page = self.main.pages["Exam Prep"]
+            set_key(page.course,upcoming[0]["course_id"])
+            page.deck.setCurrentIndex(0)
+            set_key(page.exam,upcoming[0]["id"])
+            page.tabs.setCurrentIndex(0)
+
     def refresh(self):
         today = TODAY()
+        from .exam import active_exams, countdown
+        exams = active_exams(self.store,today=today)
+        self.exam_count.setText(("Next exam   ·   "+exams[0]["title"]+"   ·   "+countdown(exams[0],today))
+                                if exams else "Prepare for an exam with your flashcards or set a date.")
         self.greeting.setText(today.strftime("%A, %B %d, %Y").replace(" 0", " "))
         courses, assignments = self.store.list("courses"), self.store.list("assignments")
         pending = [r for r in assignments if r["status"] not in ("Completed", "Submitted")]

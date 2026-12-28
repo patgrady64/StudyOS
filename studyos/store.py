@@ -301,6 +301,8 @@ class Store:
                         schema.configure(target)
                         schema.validate(target,schema.VERSION)
                         schema.verify_files(target)
+                        from .exam import verify_history
+                        verify_history(target)
                 finally:
                     target.close()
             os.replace(tmp, dest)

@@ -311,7 +311,7 @@ class Library(Page):
 
 TITLES = dict(courses="Course",terms="Term",modules="Module",readings="Reading",assignments="Assignment",
               projects="Board",blocks="Study session",notes="Note",papers="Paper",sources="Source",
-              research_cards="Research card",flashcards="Flashcard",files="Document")
+              research_cards="Research card",decks="Deck",flashcards="Flashcard",files="Document")
 
 
 class FindAll(Sheet):
@@ -366,7 +366,7 @@ class FindAll(Sheet):
         main = self.main
         page = {"terms":"Courses","courses":"Courses","modules":"Courses","readings":"Courses","files":"Documents",
                 "papers":"Writing","assignments":"Assignments","notes":"Notes","sources":"Research",
-                "research_cards":"Research","flashcards":"Flashcards","projects":"StudyBoard","blocks":"Planner"}[kind]
+                "research_cards":"Research","decks":"Flashcards","flashcards":"Flashcards","projects":"StudyBoard","blocks":"Planner"}[kind]
         main.navigate(page)
         ui = main.pages[page]
         if kind=="files":
@@ -404,13 +404,12 @@ class FindAll(Sheet):
             ui.card(key)
         elif kind=="projects":
             set_key(ui.scope,"p"+str(key))
-        elif kind=="flashcards":
+        elif kind=="decks":
+            ui.search.clear()
             ui.course.setCurrentIndex(0)
-            ui.refresh()
-            for n in range(ui.cards.rowCount()):
-                if ui.cards.item(n,0).data(C.Qt.UserRole)==key:
-                    ui.cards.selectRow(n)
-                    break
+            set_key(ui.deck,key)
+        elif kind=="flashcards":
+            ui.locate(key)
 
 
 def find_all(main):

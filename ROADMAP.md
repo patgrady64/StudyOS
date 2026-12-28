@@ -1,10 +1,18 @@
+# StudyOS roadmap · v0.7.0
+
+Exam Preparation brings course decks, CSV import, recall ratings, quizzes, timed practice, countdowns, study plans, guides and exam history to both desktops. Local Sync now transfers individual reviews and practice attempts. Sunday remains the first day in Planner.
+
+## Next · v0.8.0 Academic Intelligence
+
+The next milestone covers goals, time by course and subject, reports, semester progress, workload, grade projections, recommendations, streaks and achievements. Preserve the existing event IDs when calculating study statistics.
+
+## Historical release plans
+
 # StudyOS roadmap · v0.6.0
 
 This release covers course organization, documents, full local backup and file exchange between paired desktops. Keep the original devmap.md for the complete sequence of releases.
 
-Remaining work includes learning event exchange, native Android support, larger sync batches, calendar recurrence expansion, OCR for scanned materials and long-term history management. Test on real networks and both supported desktop platforms.
-
-## Historical release plans
+Remaining work included learning event exchange, native Android support, larger sync batches, calendar recurrence expansion, OCR for scanned materials and long-term history management. Test on real networks and both supported desktop platforms.
 
 # StudyOS roadmap · v0.5.0
 

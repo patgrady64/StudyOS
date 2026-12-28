@@ -1,0 +1,13 @@
+front,back,topic
+Which OSI layer routes packets between networks?,Network,OSI model
+Which protocol resolves domain names to IP addresses?,DNS,Name resolution
+Which device forwards packets between networks?,Router,Routing
+How many bits are in an IPv4 address?,32,Addressing
+Which protocol automatically assigns IPv4 addresses to clients?,DHCP,Addressing
+How many bits are in an IPv6 address?,128,Addressing
+Which device forwards Ethernet frames based on MAC addresses?,Switch,OSI model
+"Which transport protocol provides a reliable, ordered byte stream?",TCP,Transport
+Which transport protocol uses datagrams without guaranteeing delivery?,UDP,Transport
+What is the default TCP port for HTTPS?,443,Application protocols
+What is the default TCP port for SSH?,22,Application protocols
+What is the default TCP port for HTTP?,80,Application protocols
