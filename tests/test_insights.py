@@ -1,6 +1,7 @@
 """Academic Intelligence. Temporary workspaces, real migrations, loopback sync and Qt."""
 from datetime import date,timedelta
 import sqlite3
+from contextlib import closing
 import time
 from unittest.mock import patch
 from uuid import uuid4
@@ -30,7 +31,7 @@ def current(s,today=TODAY):
 class TestIntelligence(Workspace):
     def test_v7_preserves_session_and_backup(self):
         path = self.base/"old.sqlite3"
-        with sqlite3.connect(path) as db:
+        with closing(sqlite3.connect(path)) as db, db:
             schema.configure(db)
             schema.upgrade_v7(db,SCHEMA,True)
             db.execute("INSERT INTO study_sessions(day,seconds) VALUES('2027-01-02',119)")
@@ -41,7 +42,7 @@ class TestIntelligence(Workspace):
         self.assertEqual((r["uid"],r["seconds"],r["origin"],r["subject"]),(uid,119,"Focus",""))
         self.assertEqual(I.Activity(s,TODAY).week()["subjects"][0]["name"],"Unlabeled")
         backup, = self.base.glob("before-v8-*")
-        with sqlite3.connect(backup) as db:
+        with closing(sqlite3.connect(backup)) as db, db:
             self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0],7)
         db.close()
         self.assertEqual(len(I.sessions(Store(path))),1)
@@ -188,7 +189,7 @@ class TestIntelligence(Workspace):
         self.a.backup(path)
         self.b.restore(path)
         self.assertEqual(current(self.a),current(self.b))
-        with sqlite3.connect(path) as db:
+        with closing(sqlite3.connect(path)) as db, db:
             db.execute("UPDATE study_history SET body=''")
         db.close()
         with self.assertRaises(ValueError):

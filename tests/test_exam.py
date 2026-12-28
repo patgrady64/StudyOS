@@ -2,6 +2,7 @@
 from datetime import date, datetime, timedelta, timezone
 import random
 import sqlite3
+from contextlib import closing
 import time
 import uuid
 
@@ -40,7 +41,7 @@ def run_quiz(s,seconds=0,uid=None,stamp=None):
 class TestStudyData(Workspace):
     def test_upgrade_v6_card_schedule_and_identity(self):
         source = self.base/"previous.sqlite3"
-        with sqlite3.connect(source) as db:
+        with closing(sqlite3.connect(source)) as db, db:
             schema.configure(db)
             schema.upgrade_v6(db,SCHEMA,True)
             db.execute("INSERT INTO flashcards(front,back,interval,due) VALUES('Q','A',8,'2026-08-04')")
@@ -50,7 +51,7 @@ class TestStudyData(Workspace):
         old, = E.cards(s,E.UNFILED)
         self.assertEqual((old["uid"],old["due"],old["interval"],old["seen"]),(uid,"2026-08-04",8,0))
         backup, = self.base.glob("before-v8-*")
-        with sqlite3.connect(backup) as db:
+        with closing(sqlite3.connect(backup)) as db, db:
             self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0],6)
         db.close()
         E.review(s,uid,True,5)
@@ -59,7 +60,7 @@ class TestStudyData(Workspace):
 
     def test_csv_utf8_quoted_multiline_repeat_and_rollback(self):
         path = self.base/"input.csv"
-        path.write_text('\ufeffQuestion,Answer,Topic\r\n"IP, v4",32,Adrés\r\n"two\nlines","say ""hi""",Names\r\nIP,4,Abc\r\nip,4,X\r\n',encoding="utf8")
+        path.write_text('\ufeffQuestion,Answer,Topic\r\n"IP, v4",32,Adrés\r\n"two\r\nlines","say ""hi""",Names\r\nIP,4,Abc\r\nip,4,X\r\n',encoding="utf8", newline="")
         rows = E.read_csv(path)
         self.assertEqual(rows[1],("two\nlines",'say "hi"',"Names"))
         d = E.save_deck(self.a,"My cards")
@@ -177,7 +178,7 @@ class TestStudyData(Workspace):
         self.b.restore(path)
         self.assertEqual(E.history(self.b),E.history(self.a))
         self.assertEqual(E.cards(self.b),E.cards(self.a))
-        with sqlite3.connect(path) as db:
+        with closing(sqlite3.connect(path)) as db, db:
             db.execute("UPDATE attempts SET items='[]'")
         db.close()
         with self.assertRaises(ValueError):

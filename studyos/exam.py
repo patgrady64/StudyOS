@@ -173,7 +173,7 @@ def read_csv(path):
                     layout = ["front","back","topic"][:len(row)]
                 if len(row) not in (2,3) or len(row) != len(layout):
                     raise ValueError("Each row needs a question, an answer and optionally a topic.")
-                values = dict(zip(layout, row))
+                values = dict(zip(layout, (value.replace("\r\n", "\n").replace("\r", "\n") for value in row)))
                 cards.append(_fields(values["front"], values["back"], values.get("topic","")))
                 if len(cards) > 5000:
                     raise ValueError("Import at most 5,000 cards per file.")

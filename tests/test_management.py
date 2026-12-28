@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import sqlite3
+from contextlib import closing
 import tempfile
 import time
 from unittest.mock import patch
@@ -70,7 +71,7 @@ class Management(Workspace):
         self.assertEqual(M.file_bytes(s,M.all_files(s)[0]),b"file")
         self.assertEqual(s.get("papers",1)["draft"],"Keep this")
         self.assertEqual(len(A.query(s,"SELECT * FROM paper_revisions")),1)
-        with sqlite3.connect(next(path.parent.glob("before-v8-*"))) as old:
+        with closing(sqlite3.connect(next(path.parent.glob("before-v8-*")))) as old, old:
             self.assertEqual(old.execute("PRAGMA user_version").fetchone()[0],5)
         old.close()
         self.assertEqual(schema.changes(Store(path))["schema"],8)
@@ -170,7 +171,7 @@ END:VCALENDAR"""
         self.b.restore(backup)
         self.assertCountEqual([M.file_bytes(self.b,r) for r in M.all_files(self.b)],
                               [b"example",pdf.read_bytes(),b"nested"])
-        with sqlite3.connect(backup) as db:
+        with closing(sqlite3.connect(backup)) as db, db:
             db.execute("UPDATE library_files SET content=?",(b"broken",))
         db.close()
         self.b.create("notes",dict(title="Keep"))
@@ -288,7 +289,7 @@ class Interface(Workspace):
         path = self.base/"paper.pdf"
         documents.export(dict(title="Schedule",draft="2027-02-02 Orion project",rich="[]",citations="{}",style="APA 7"),path)
         d = FileForm(lib,path.name,path.read_bytes(),True)
-        self.assertEqual(d.suggestions.rowCount(),1)
+        self.assertEqual(d.suggestions.rowCount(),1, repr(M.extract(path.name,path.read_bytes())))
         d.suggestions.item(0,0).setCheckState(C.Qt.Checked)
         d.save()
         lib.refresh()

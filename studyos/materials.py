@@ -4,6 +4,7 @@ from datetime import date, datetime
 from hashlib import sha256
 from pathlib import Path
 import re
+import unicodedata
 import zipfile
 from . import academic as A, schema
 
@@ -54,7 +55,7 @@ def extract(name,data):
                 page = doc[i]
                 text = page.get_textpage()
                 try:
-                    content = text.get_text_range(index=0,count=min(text.count_chars(),TEXT_LIMIT-used))
+                    content = text.get_text_bounded()[:TEXT_LIMIT-used]
                 finally:
                     text.close()
                     page.close()
@@ -160,6 +161,7 @@ DATES = re.compile(r"\b(?:(\d{4})-(\d{1,2})-(\d{1,2})|(\d{1,2})/(\d{1,2})(?:/(\d
 
 def suggest_deadlines(text,year):
     choices = []
+    text = unicodedata.normalize("NFKC", text).translate(str.maketrans({"\u2010":"-", "\u2011":"-", "\u2212":"-", "\u00ad":"", "\u200b":""}))
     for line in text.splitlines():
         found = DATES.search(line)
         if not found:

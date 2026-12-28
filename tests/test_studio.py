@@ -4,6 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 import os
 import sqlite3
+from contextlib import closing
 import time
 from unittest.mock import patch
 
@@ -49,7 +50,7 @@ class PaperTests(Workspace):
             self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0],8)
         self.assertEqual(drafts(Store(path),1),[text])
         backup, = self.base.glob("before-v8-*")
-        with sqlite3.connect(backup) as db:
+        with closing(sqlite3.connect(backup)) as db, db:
             self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0],4)
         db.close()
         self.b.restore(backup)

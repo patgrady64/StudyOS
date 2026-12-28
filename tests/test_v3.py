@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import sqlite3
+from contextlib import closing
 from datetime import date
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -76,7 +77,7 @@ class AcademicTest(unittest.TestCase):
 
     def test_malformed_restore_keeps_data(self):
         path = self.legacy()
-        with sqlite3.connect(path) as db:
+        with closing(sqlite3.connect(path)) as db, db:
             db.execute("DROP TABLE attachments")
         with self.assertRaises(ValueError):
             self.db.restore(path)
@@ -84,11 +85,11 @@ class AcademicTest(unittest.TestCase):
 
     def test_rollback_on_migration_error(self):
         path = self.legacy()
-        with sqlite3.connect(path) as db:
+        with closing(sqlite3.connect(path)) as db, db:
             db.execute("CREATE TABLE categories(id INTEGER)")
         with self.assertRaises(sqlite3.DatabaseError):
             Store(path)
-        with sqlite3.connect(path) as db:
+        with closing(sqlite3.connect(path)) as db, db:
             self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0],2)
             self.assertFalse(db.execute("SELECT name FROM sqlite_master WHERE name='lanes'").fetchone())
 

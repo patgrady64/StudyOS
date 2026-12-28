@@ -100,6 +100,8 @@ class Insights(Page):
         row(self.layout,(self.range_label,1),action(self,"Log time",self.log),
             action(self,"Edit goals",self.goals),action(self,"Focus",lambda:self.focus(),True))
         self.tabs = W.QTabWidget()
+        self.tabs.setUsesScrollButtons(True)
+        self.tabs.tabBar().setElideMode(C.Qt.ElideRight)
         self.tabs.currentChanged.connect(lambda *_:self.update_title() if self.activity else None)
         self.layout.addWidget(self.tabs,1)
         home = self.tab("Overview")
@@ -118,8 +120,8 @@ class Insights(Page):
         self.next_title = text_label("","sectionTitle",True)
         self.next_reason = text_label("","caption3",True)
         self.next_btn = action(self,"Open in Focus",lambda:self.focus(self.tasks[0]),True)
-        row(rec,text_label("SUGGESTED NEXT","smallCap"),None,
-            action(self,"View workload",lambda:self.tabs.setCurrentIndex(2)),self.next_btn)
+        rec.addWidget(text_label("SUGGESTED NEXT","smallCap"))
+        row(rec,None,action(self,"View workload",lambda:self.tabs.setCurrentIndex(2)),self.next_btn)
         rec.addWidget(self.next_title)
         rec.addWidget(self.next_reason)
         home.addWidget(panel)
@@ -128,7 +130,8 @@ class Insights(Page):
         self.dates = text_label("","heavy3",True)
         self.later = action(self,"Next",lambda:self.shift(1))
         row(report,action(self,"Previous",lambda:self.shift(-1)),self.later,
-            action(self,"This week",lambda:self.shift(0)),None,self.dates)
+            action(self,"This week",lambda:self.shift(0)),None)
+        report.addWidget(self.dates)
         self.report_stats = text_label("","heavy3",True)
         report.addWidget(self.report_stats)
         self.by_course = table(["Course","Time","Sessions"])
@@ -149,7 +152,8 @@ class Insights(Page):
         self.fallback = number(30,1440," min")
         for w in (self.budget,self.fallback):
             w.setMinimum(1)
-        row(work,self.horizon,text_label("Per day"),self.budget,text_label("If unestimated"),self.fallback,None)
+        row(work,self.horizon,None)
+        row(work,text_label("Per day"),self.budget,text_label("If unestimated"),self.fallback,None)
         self.load_summary = text_label("","heavy3",True)
         work.addWidget(self.load_summary)
         self.work = table(["Recommended order","Due","Time left","Priority"])
