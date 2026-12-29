@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from .qt import QtCore as C, QtGui as G, QtWidgets as W
 from .ui import line, table, populate, selected_id, confirm
 from .board import Sheet, action, form, row, day_box, day_iso, text_label
@@ -60,7 +60,7 @@ class LecturePanel:
         r = self.chosen() if editing else {}
         if r is None:
             raise ValueError('Select a lecture first.')
-        dlg = Sheet(self.hub,'Edit live lecture' if editing else 'New live lecture',550,390)
+        dlg = Sheet(self.hub,'Edit live lecture' if editing else 'New live lecture',550,520)
         body,f = form(); dlg.box.addWidget(body)
         title = line('Lecture title',r.get('title','Live lecture'))
         day = day_box(r.get('day'))
@@ -76,14 +76,34 @@ class LecturePanel:
         zone.setCurrentIndex(index)
         url = line('https://…',r.get('url',''))
         for label,w in [('Title',title),('Date',day),('Time',time),('Time zone',zone),('Lecture link',url)]: f.addRow(label,w)
+        repeat = W.QComboBox(); repeat.addItems(['Does not repeat','Weekly','Every two weeks'])
+        end = day_box((datetime.fromisoformat(day_iso(day))+timedelta(weeks=8)).date().isoformat())
+        weekdays = W.QWidget(); week_layout = W.QHBoxLayout(weekdays); week_layout.setContentsMargins(0,0,0,0)
+        checks = []
+        for i,name in enumerate(['Mon','Tue','Wed','Thu','Fri','Sat','Sun']):
+            check = W.QCheckBox(name); check.setChecked(i==day.date().dayOfWeek()-1)
+            week_layout.addWidget(check); checks.append(check)
+        if not editing:
+            f.addRow('Repeat',repeat); f.addRow('Repeat on',weekdays); f.addRow('Repeat until',end)
+            def toggle():
+                weekdays.setEnabled(repeat.currentIndex()>0); end.setEnabled(repeat.currentIndex()>0)
+            repeat.currentIndexChanged.connect(lambda *_:toggle()); toggle()
+            def date_changed(value):
+                if repeat.currentIndex()==0:
+                    for i,check in enumerate(checks): check.setChecked(i==value.dayOfWeek()-1)
+                if end.date()<value: end.setDate(value.addDays(56))
+            day.dateChanged.connect(date_changed)
         def save():
             data = dict(title=title.text().strip(),day=day_iso(day),start=time.time().toString('HH:mm'),zone=zone.currentData(),url=url.text().strip())
             lectures.validate(data)
+            records = [data]
+            if not editing and repeat.currentIndex():
+                records = lectures.occurrences(data,day_iso(end),repeat.currentIndex(),[i for i,c in enumerate(checks) if c.isChecked()])
             with self.hub.store.connection() as db:
                 if editing:
                     db.execute('UPDATE live_lectures SET title=?,day=?,start=?,zone=?,url=? WHERE id=? AND course_id=?',(*data.values(),r['id'],key))
                 else:
-                    db.execute('INSERT INTO live_lectures(title,day,start,zone,url,course_id) VALUES(?,?,?,?,?,?)',(*data.values(),key))
+                    db.executemany('INSERT INTO live_lectures(title,day,start,zone,url,course_id) VALUES(?,?,?,?,?,?)',[(*item.values(),key) for item in records])
         dlg.buttons(save,'Save lecture')
         if dlg.exec(): self.reload()
 

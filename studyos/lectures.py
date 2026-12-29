@@ -1,5 +1,5 @@
 """Scheduled lecture times are stored in their original IANA time zone."""
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 from urllib.parse import urlsplit
 
@@ -38,3 +38,26 @@ def countdown(record, now=None):
     hours, seconds = divmod(seconds,3600)
     minutes, seconds = divmod(seconds,60)
     return f'{days}d {hours:02}h {minutes:02}m {seconds:02}s'
+
+
+def occurrences(record, until, interval=1, weekdays=None):
+    """Expand a bounded weekly schedule into independently editable lectures."""
+    first = date.fromisoformat(record['day'])
+    last = date.fromisoformat(until)
+    if interval not in (1, 2) or last < first or (last-first).days > 366:
+        raise ValueError('Choose an end date within one year of the first lecture.')
+    days = set(weekdays if weekdays is not None else [first.weekday()])
+    if not days or not days <= set(range(7)):
+        raise ValueError('Select at least one weekday.')
+    anchor = first - timedelta(days=first.weekday())
+    result = []
+    current = first
+    while current <= last:
+        if current.weekday() in days and ((current-anchor).days//7)%interval == 0:
+            item = dict(record, day=current.isoformat())
+            validate(item)
+            result.append(item)
+        current += timedelta(days=1)
+    if not result:
+        raise ValueError('No lectures fall within the selected dates.')
+    return result
