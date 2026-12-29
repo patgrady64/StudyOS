@@ -8,6 +8,7 @@ from .ui import (Page,combo,confirm,line,plain,fill_combo,course_label,table,pop
                  guarded,card)
 from .board import Sheet,action,form,text_label,row,number,day_box,day_iso,set_key,PALETTE
 from .store import COLORS
+from .lecture_ui import LecturePanel
 
 CSS = """
 QListWidget#courseList {background:#ffffff; border-radius:10px; border:1px solid #d4dfe8; padding:4px;}
@@ -137,6 +138,7 @@ class CourseCenter(Page):
         reading.addWidget(self.read_info)
         row(reading,action(self,"+ Reading",lambda:self.item("readings"),True),action(self,"Update progress",lambda:self.item("readings",True)),
             action(self,"Finish",self.finish),None,action(self,"Remove",lambda:self.remove_item("readings")))
+        self.live = LecturePanel(self,self.tab("Live Lectures"),overview)
         split.addWidget(self.panel)
         split.setChildrenCollapsible(False)
         split.setSizes([224,660])
@@ -191,6 +193,7 @@ class CourseCenter(Page):
         self.edit_btn.setVisible(bool(self.course and self.course["id"]))
         self.term_title.setVisible(bool(self.course))
         if not self.course:
+            self.live.reload()
             local_style(self.banner,"")
             self.heading.setText("No matching courses" if self.search.text() or self.term.currentData() else "Plan your first course")
             self.counts.setText("Choose Terms to set the dates for a semester, then add a course.")
@@ -201,6 +204,8 @@ class CourseCenter(Page):
         local_style(self.banner,"QFrame#courseBanner {border-left:5px solid "+PALETTE.get(r["color"],"#08786e")+";}")
         self.term_title.setText(r["term"] or "No term")
         self.tabs.setTabEnabled(0,key is not None)
+        self.tabs.setTabEnabled(3,key is not None)
+        self.live.reload()
         if key is None:
             self.tabs.setCurrentIndex(1)
         term = next((t for t in self.terms if t["id"]==r["term_id"]),{})

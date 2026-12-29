@@ -47,9 +47,9 @@ class PaperTests(Workspace):
             self.assertEqual(p["draft"],text)
             self.assertEqual(p["outline"],"Original")
             self.assertEqual(p["course_id"],1)
-            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0],8)
+            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0],9)
         self.assertEqual(drafts(Store(path),1),[text])
-        backup, = self.base.glob("before-v8-*")
+        backup, = self.base.glob("before-v9-*")
         with closing(sqlite3.connect(backup)) as db, db:
             self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0],4)
         db.close()

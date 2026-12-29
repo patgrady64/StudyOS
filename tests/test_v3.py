@@ -64,7 +64,7 @@ class AcademicTest(unittest.TestCase):
             self.assertEqual(A.query(store,"SELECT sha256 FROM attachments")[0]["sha256"],hashlib.sha256(b"abc").hexdigest())
             before = schema.changes(store)
             self.assertEqual(before,schema.changes(Store(path)))
-            self.assertEqual(len(list(self.folder.glob("before-v8-*"))),v)
+            self.assertEqual(len(list(self.folder.glob("before-v9-*"))),v)
             for rec in before["records"]:
                 self.assertEqual(uuid.UUID(rec["current"]["uid"]).version,4)
 

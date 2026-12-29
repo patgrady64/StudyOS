@@ -71,7 +71,7 @@ class Management(Workspace):
         self.assertEqual(M.file_bytes(s,M.all_files(s)[0]),b"file")
         self.assertEqual(s.get("papers",1)["draft"],"Keep this")
         self.assertEqual(len(A.query(s,"SELECT * FROM paper_revisions")),1)
-        with closing(sqlite3.connect(next(path.parent.glob("before-v8-*")))) as old, old:
+        with closing(sqlite3.connect(next(path.parent.glob("before-v9-*")))) as old, old:
             self.assertEqual(old.execute("PRAGMA user_version").fetchone()[0],5)
         old.close()
         self.assertEqual(schema.changes(Store(path))["schema"],8)

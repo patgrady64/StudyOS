@@ -41,7 +41,7 @@ class TestIntelligence(Workspace):
         r, = I.sessions(s)
         self.assertEqual((r["uid"],r["seconds"],r["origin"],r["subject"]),(uid,119,"Focus",""))
         self.assertEqual(I.Activity(s,TODAY).week()["subjects"][0]["name"],"Unlabeled")
-        backup, = self.base.glob("before-v8-*")
+        backup, = self.base.glob("before-v9-*")
         with closing(sqlite3.connect(backup)) as db, db:
             self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0],7)
         db.close()

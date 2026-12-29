@@ -1,8 +1,9 @@
 """Build on the target operating system using Python 3.12."""
-import os, platform, subprocess, sys
+import os, platform, subprocess, sys, runpy
 from pathlib import Path
 root = Path(__file__).resolve().parent.parent
 os.chdir(root)
+version = runpy.run_path(str(root / "studyos/__init__.py"))["__version__"]
 system = platform.system()
 if system not in ('Darwin','Windows'):
     raise SystemExit('Build on macOS or Windows.')
@@ -20,4 +21,4 @@ if system == 'Darwin':
         stage = Path(temp)
         shutil.copytree('dist/StudyOS.app',stage/'StudyOS.app',symlinks=True)
         (stage/'Applications').symlink_to('/Applications')
-        subprocess.run(['hdiutil','create','-volname','StudyOS','-srcfolder',temp,'-ov','-format','UDZO',f'dist/StudyOS-1.0.0-macOS-{platform.machine()}.dmg'],check=True)
+        subprocess.run(['hdiutil','create','-volname','StudyOS','-srcfolder',temp,'-ov','-format','UDZO',f'dist/StudyOS-{version}-macOS-{platform.machine()}.dmg'],check=True)

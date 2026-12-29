@@ -164,6 +164,13 @@ class Preferences(Settings):
         while self.layout.count():
             data.addItem(self.layout.takeAt(0))
         self.layout.addWidget(self.tabs)
+        updates=self.tab("Software Updates")
+        from . import __version__
+        from .updates import show as show_updates
+        updates.addWidget(text_label("Installed version: " + __version__, "sectionTitle"))
+        updates.addWidget(text_label("Check GitHub for a stable release. Download the installer from the release page, back up your workspace, and quit before replacing the app.", "caption3", True))
+        updates.addWidget(action(self,"Check for updates",lambda:show_updates(main),True))
+        updates.addStretch(1)
         appearance=self.tab("Appearance")
         appearance.addWidget(text_label("Display","sectionTitle"))
         grid,f=form()

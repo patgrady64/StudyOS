@@ -18,3 +18,6 @@ GitHub Actions: push the source to your repository, open Actions → Desktop bui
 - [ ] Publish GitHub release and PGDevHouse product page with real download URLs.
 
 Existing schema 8 and sync protocol are retained. Android is not included. Keep a separate backup before upgrading. Do not run source and packaged versions against the same workspace concurrently.
+
+## v1.1.0 local Mac updates
+Quit StudyOS, back up your workspace from Settings, then run `bash Update-StudyOS.command` from the checkout. This builds the current source (including uncommitted changes), verifies the bundle signature and replaces `/Applications/StudyOS.app`, retaining the previous bundle. It does not pull Git changes or alter the workspace database. Settings → Software Updates checks GitHub and opens the release page; downloading and installing published releases is manual. Publish tested installers manually as before.

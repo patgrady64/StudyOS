@@ -38,7 +38,7 @@ def check(repository, current):
 def show(window):
     from .qt import QtWidgets as W, QtCore as C, QtGui as G
     from . import __version__
-    repo, ok = W.QInputDialog.getText(window, 'Check for updates', 'Public GitHub repository (owner/name):', text=window.store.get_setting('update_repository') or '')
+    repo, ok = W.QInputDialog.getText(window, 'Check for updates', 'Public GitHub repository (owner/name):', text=window.store.get_setting('update_repository') or 'patgrady64/StudyOS')
     if not ok:
         return
     repo = repo.strip()
@@ -75,5 +75,5 @@ def show(window):
         W.QMessageBox.warning(window, 'Update check failed', error)
     elif value is None:
         W.QMessageBox.information(window, 'StudyOS', 'You have the latest stable release.')
-    elif W.QMessageBox.question(window, 'Update available', f'StudyOS {value[0]} is available. Open the release page?') == W.QMessageBox.Yes:
+    elif W.QMessageBox.question(window, 'Update available', f'StudyOS {value[0]} is available. Open the release page to download the installer? Back up your workspace and quit StudyOS before installing.') == W.QMessageBox.Yes:
         G.QDesktopServices.openUrl(C.QUrl(value[1]))
