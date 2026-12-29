@@ -1,9 +1,14 @@
-from zoneinfo import available_timezones
 from datetime import datetime
 from .qt import QtCore as C, QtGui as G, QtWidgets as W
 from .ui import line, table, populate, selected_id, confirm
 from .board import Sheet, action, form, row, day_box, day_iso, text_label
 from . import lectures
+
+TIME_ZONES = {'ET': 'America/New_York', 'CT': 'America/Chicago',
+              'MT': 'America/Denver', 'PT': 'America/Los_Angeles'}
+
+def zone_label(value):
+    return next((label for label, name in TIME_ZONES.items() if name == value), value)
 
 class LecturePanel:
     def __init__(self, hub, layout, overview):
@@ -32,7 +37,7 @@ class LecturePanel:
     def render(self):
         future = {r['id'] for r in lectures.upcoming(self.records)}
         self.future = future
-        populate(self.table,self.records,lambda r:(r['title'],datetime.fromisoformat(r['day']).strftime('%a, %b %d, %Y'),datetime.fromisoformat(r['day']+'T'+r['start']).strftime('%I:%M %p'),r['zone'],'Upcoming' if r['id'] in future else 'Started / past'),selected=selected_id(self.table))
+        populate(self.table,self.records,lambda r:(r['title'],datetime.fromisoformat(r['day']).strftime('%a, %b %d, %Y'),datetime.fromisoformat(r['day']+'T'+r['start']).strftime('%I:%M %p'),zone_label(r['zone']),'Upcoming' if r['id'] in future else 'Started / past'),selected=selected_id(self.table))
 
     def tick(self):
         future = lectures.upcoming(self.records)
@@ -41,7 +46,7 @@ class LecturePanel:
         msg = 'No upcoming live lectures'
         if future:
             r = future[0]
-            msg = f"Next lecture: {r['title']} · {r['day']} {r['start']} ({r['zone']}) · {lectures.countdown(r)}"
+            msg = f"Next lecture: {r['title']} · {r['day']} {r['start']} ({zone_label(r['zone'])}) · {lectures.countdown(r)}"
         self.summary.setText(msg)
         self.next.setText(msg)
 
@@ -60,11 +65,19 @@ class LecturePanel:
         title = line('Lecture title',r.get('title','Live lecture'))
         day = day_box(r.get('day'))
         time = W.QTimeEdit(C.QTime.fromString(r.get('start','19:00'),'HH:mm')); time.setDisplayFormat('h:mm AP')
-        zone = W.QComboBox(); zone.setEditable(True); zone.addItems(sorted(available_timezones())); zone.setCurrentText(r.get('zone','America/New_York'))
+        zone = W.QComboBox()
+        for label, name in TIME_ZONES.items():
+            zone.addItem(label, name)
+        original_zone = r.get('zone','America/New_York')
+        index = zone.findData(original_zone)
+        if index < 0:
+            zone.addItem(original_zone, original_zone)
+            index = zone.count() - 1
+        zone.setCurrentIndex(index)
         url = line('https://…',r.get('url',''))
-        for label,w in [('Title',title),('Date',day),('Time',time),('Time zone (IANA)',zone),('Lecture link',url)]: f.addRow(label,w)
+        for label,w in [('Title',title),('Date',day),('Time',time),('Time zone',zone),('Lecture link',url)]: f.addRow(label,w)
         def save():
-            data = dict(title=title.text().strip(),day=day_iso(day),start=time.time().toString('HH:mm'),zone=zone.currentText().strip(),url=url.text().strip())
+            data = dict(title=title.text().strip(),day=day_iso(day),start=time.time().toString('HH:mm'),zone=zone.currentData(),url=url.text().strip())
             lectures.validate(data)
             with self.hub.store.connection() as db:
                 if editing:
