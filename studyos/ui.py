@@ -494,7 +494,111 @@ class Dashboard(Page):
         ql.addWidget(button("New note", lambda: main.pages["Notes"].new()))
         ql.addStretch()
         bottom.addWidget(quick, 1)
+        self.lecture_card, self.lecture_layout = card()
+        self.lecture_layout.addWidget(
+            label("Upcoming Live Lectures", "sectionTitle")
+        )
+        self.lecture_rows = W.QVBoxLayout()
+        self.lecture_layout.addLayout(self.lecture_rows)
+        self.lecture_signature = None
+        self.lecture_labels = []
+        self.lecture_timer = C.QTimer(self)
+        self.lecture_timer.timeout.connect(
+            self.refresh_lecture_countdowns
+        )
+        self.lecture_timer.start(1000)
         self.order = ()
+
+    def refresh_lecture_countdowns(self):
+        if not self.isVisible():
+            return
+
+        from . import lectures
+        from .lecture_ui import zone_label
+        from datetime import datetime, timezone
+
+        now = datetime.now(timezone.utc)
+        courses = {
+            r["id"]: course_label(r)
+            for r in self.store.list("courses")
+        }
+
+        with self.store.connection() as db:
+            records = [
+                dict(r) for r in
+                db.execute("SELECT * FROM live_lectures")
+            ]
+
+        upcoming = {}
+        for r in records:
+            try:
+                when = lectures.instant(r)
+            except (ValueError, KeyError):
+                continue
+            cid = r["course_id"]
+            if cid not in courses or when < now:
+                continue
+            if cid not in upcoming or when < lectures.instant(upcoming[cid]):
+                upcoming[cid] = r
+
+        rows = sorted(upcoming.values(), key=lectures.instant)
+        signature = [
+            (r["id"], courses[r["course_id"]], r["title"],
+             r["day"], r["start"], r["zone"], r["url"])
+            for r in rows
+        ]
+
+        if signature != self.lecture_signature:
+            self.lecture_signature = signature
+            while self.lecture_rows.count():
+                item = self.lecture_rows.takeAt(0)
+                if item.widget():
+                    item.widget().deleteLater()
+
+            self.lecture_labels = []
+
+            for r in rows:
+                panel, layout = card()
+                name = label(
+                    courses[r["course_id"]], "sectionTitle", True
+                )
+                name.setTextFormat(Qt.PlainText)
+                layout.addWidget(name)
+
+                details = datetime.fromisoformat(
+                    r["day"] + "T" + r["start"]
+                ).strftime("%A, %B %d - %I:%M %p")
+
+                info = label(
+                    r["title"] + " | " + details +
+                    " " + zone_label(r["zone"]), "muted", True
+                )
+                info.setTextFormat(Qt.PlainText)
+                layout.addWidget(info)
+
+                countdown = label("", "metric")
+                layout.addWidget(countdown)
+                self.lecture_labels.append(countdown)
+
+                if r["url"]:
+                    layout.addWidget(button(
+                        "Join lecture",
+                        lambda checked=False, url=r["url"]:
+                            G.QDesktopServices.openUrl(C.QUrl(url))
+                            if C.QUrl(url).scheme() in ("http", "https")
+                            else None,
+                        True
+                    ))
+
+                self.lecture_rows.addWidget(panel)
+
+            if not rows:
+                self.lecture_rows.addWidget(label(
+                    "No upcoming live lectures.", "muted", True
+                ))
+
+        for r, widget in zip(rows, self.lecture_labels):
+            widget.setText(lectures.countdown(r, now))
 
     def arrange(self):
         from .customize import SECTIONS
@@ -510,6 +614,10 @@ class Dashboard(Page):
             i=SECTIONS.index(name)
             self.layout.addWidget(self.panels[i],(0,0,2,1)[i])
             self.panels[i].show()
+        self.layout.insertWidget(
+            min(2, self.layout.count()), self.lecture_card
+        )
+        self.lecture_card.show()
         if not any(s in enabled for s in SECTIONS[2:]):
             self.layout.addStretch()
 
