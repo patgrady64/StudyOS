@@ -230,7 +230,7 @@ class SyncWindow(Sheet):
         self.port.setEnabled(False)
         self.discover.setEnabled(False)
         self.start_button.setEnabled(False)
-        self.here.setText(endpoint.name+"   ·   "+endpoint.location)
+        self.here.setText(endpoint.name+"   ·   "+endpoint.location+"   ·   Mobile 2.3.2")
         self.status.setText("Listening. Select a trusted device or create an invitation.")
         self.refresh_devices()
 
@@ -381,6 +381,8 @@ class SyncWindow(Sheet):
             self.alias.setText(data.get("alias",""))
             count=state.pending(self.store,key)
             self.pending.setText(f"{count} pending local change"+("" if count==1 else "s")+"   ·   Remote changes are checked during sync.")
+            if not data["address"]:
+                self.pending.setText(f"{count} pending local changes  ·  Start Sync now on the phone.")
             addr = next((a for k,a in self.nearby.values() if k==key),data["address"])
             self.dest.setText(addr)
             self.last.setText("Last successful sync  ·  "+(data["last"].replace("T"," ") or "Never")+"\nCertificate  ·  "+" ".join(key[i:i+8] for i in range(0,len(key),8)))
@@ -468,7 +470,7 @@ class SyncWindow(Sheet):
         elif kind in ("joined","paired"):
             self.tabs.setCurrentIndex(0)
             self.refresh_devices(data)
-            self.status.setText("Paired. Confirm the other device name and choose Sync now.")
+            self.status.setText("Paired. For Android, start Sync now on the phone.")
         elif kind=="sync":
             self.refresh_devices()
             if data["conflicts"]:

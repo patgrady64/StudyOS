@@ -1,12 +1,12 @@
 [Setup]
 AppId=PGDevHouse.StudyOS
 AppName=StudyOS
-AppVersion=1.1.0
+AppVersion=1.1.4
 DefaultDirName={localappdata}\Programs\StudyOS
 DefaultGroupName=StudyOS
 PrivilegesRequired=lowest
 OutputDir=..\dist
-OutputBaseFilename=StudyOS-1.1.0-Windows-x64
+OutputBaseFilename=StudyOS-1.1.4-Windows-x64
 SetupIconFile=..\studyos\assets\studyos.ico
 Compression=lzma2
 SolidCompression=yes

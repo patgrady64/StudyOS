@@ -211,10 +211,27 @@ class Endpoint:
         with self.guard:
             return {k:dict(v) for k,v in self.peers.items()}
 
-    def remember(self,der,location):
+    def remember(self,der,location,*,mobile=False):
         from cryptography import x509
         cert = x509.load_der_x509_certificate(der)
-        if cert.extensions.get_extension_for_class(x509.BasicConstraints).value.ca:
+        # Android Keystore can omit the optional end-entity BasicConstraints.
+        if mobile:
+            from cryptography.hazmat.primitives.asymmetric import ec
+            key = cert.public_key()
+            if not isinstance(key,ec.EllipticCurvePublicKey) or not isinstance(key.curve,ec.SECP256R1):
+                raise ValueError("Expected a P-256 mobile identity.")
+            if cert.issuer != cert.subject:
+                raise ValueError("Expected a self-issued phone certificate.")
+            # Keystore uses ECDSA. Check the signature even on older cryptography builds.
+            key.verify(cert.signature, cert.tbs_certificate_bytes,
+                       ec.ECDSA(cert.signature_hash_algorithm))
+        try:
+            is_ca = cert.extensions.get_extension_for_class(x509.BasicConstraints).value.ca
+        except x509.ExtensionNotFound:
+            if not mobile:
+                raise
+            is_ca = False
+        if is_ca:
             raise ValueError("Expected a device certificate.")
         key = fingerprint(der)
         if key==self.id:
@@ -467,30 +484,78 @@ class Endpoint:
             self.log(peer)
             raise
 
+    def mobile_status(self, message):
+        # Fixed diagnostic labels only. Never print invitations or peer data.
+        print("StudyOS Mobile · "+message, flush=True)
+        self.notify("notice","Mobile · "+message)
+
+    def trace(self, stage):
+        stamp=datetime.now().strftime("%H:%M:%S")
+        print(f"StudyOS {stamp} Mac:{self.port} client:{getattr(self,'source_port',0)} {stage}",flush=True)
+
     def handle(self,stream,ip):
         request = receive(stream,8192)
-        if request.get("protocol")!=PROTOCOL:
-            raise ValueError("Incompatible protocol.")
-        der = stream.getpeercert(binary_form=True)
         port = request.get("port")
-        if type(port)!=int or not 1<=port<=65535:
+        op = request.get("op")
+        mobile = type(port) is int and port == 0 and op in ("pair","verify","sync")
+        offered = request.get("protocol")
+        supported = ("StudyOS-LAN-8/1", "StudyOS-LAN-9/1")
+        # Only the data-free phone operations share a wire format across these versions.
+        compatible = mobile and op in ("pair","verify") and offered in supported and PROTOCOL in supported
+        if mobile and op == "sync" and (offered != PROTOCOL or PROTOCOL != "StudyOS-LAN-9/1"):
+            packet(stream, {"failure":"Mobile sync requires LAN 9 on both devices."})
+            return
+        if mobile or offered != PROTOCOL:
+            label = offered if offered in supported else "unknown or missing"
+            action = op if op in ("pair","verify","sync") else "unknown"
+            self.mobile_status("P0 " + action + " received " + label + " / desktop " + PROTOCOL
+                               + (" / mobile" if mobile else " / other"))
+        if offered != PROTOCOL and not compatible:
+            packet(stream, {"ok":False, "failure":"Incompatible protocol."})
+            return
+        der = stream.getpeercert(binary_form=True)
+        if not mobile and (type(port)!=int or not 1<=port<=65535):
             raise ValueError("Missing return port.")
-        location = f"{ip}:{port}"
+        location = "" if mobile else f"{ip}:{port}"
         if request.get("op")=="pair":
             if self.auto_peer or not self.valid_code(request.get("code")):
+                if mobile:
+                    self.mobile_status("P1 invitation unavailable, expired or incorrect.")
                 packet(stream,{"ok":False})
                 return
-            peer = self.remember(cert_bytes(request["cert"]),location)
+            try:
+                peer = self.remember(cert_bytes(request["cert"]),location,mobile=mobile)
+            except Exception as exc:
+                if not mobile:
+                    raise
+                stage = "saving trust" if isinstance(exc,OSError) else "checking phone certificate"
+                self.mobile_status("P1 failed "+stage+" ("+type(exc).__name__+"). Create a fresh invitation.")
+                packet(stream,{"ok":False})
+                return
             packet(stream,{"ok":True})
             self.notify("paired",peer)
+            if mobile:
+                self.mobile_status("P1 phone registered. Waiting for authenticated verification.")
+            return
+        if request.get("op")=="verify":
+            if not der or fingerprint(der) not in self.known():
+                self.mobile_status("P2 phone certificate missing." if not der else "P2 phone is no longer trusted.")
+                packet(stream,{"ok":False})
+                return
+            if self.auto_peer and self.auto_peer!=fingerprint(der):
+                raise PermissionError("Wrong scheduled peer.")
+            packet(stream,{"ok":True})
+            self.mobile_status("P2 mutual trust verified. No coursework transferred.")
             return
         if not der or request.get("op")!="sync" or fingerprint(der) not in self.known():
             raise PermissionError("Untrusted connection.")
         peer = fingerprint(der)
+        self.trace("authenticated sync")
         self.ready(peer)
         session = Session(self.store,peer)
         remote = receive(stream)
         outgoing = session.offer(remote)
+        self.trace(f"planned send={len(session.send)} receive={len(session.take)} conflicts={len(session.conflict)}")
         session.protect()
         packet(stream,session.meta)
         send_batch(stream,outgoing)
@@ -498,34 +563,44 @@ class Endpoint:
             incoming = receive_batch(stream,session,folder)
             stats = self.commit(session,incoming)
         packet(stream,{"ok":True})
+        self.trace(f"confirmed sent={stats['sent']} received={stats['received']} conflicts={stats['conflicts']}")
         self.success(peer,stats,location)
 
     def serve(self):
         while not self.quit.is_set():
             try:
-                raw,(ip,_) = self.listener.accept()
+                raw,(ip,self.source_port) = self.listener.accept()
             except socket.timeout:
                 continue
             except OSError:
                 break
             with raw:
+                self.trace("accepted TCP")
                 if self.quit.is_set() or not self.gate.acquire(False):
+                    self.trace("busy or stopping")
                     continue
                 try:
                     local(ip)
                     raw.settimeout(8)
                     with self.tls(True).wrap_socket(raw,server_side=True) as stream:
+                        self.trace("TLS established")
                         self.current = stream
                         try:
                             stream.settimeout(45 if stream.getpeercert(binary_form=True) else 8)
                             self.handle(stream,ip)
                         except Exception as exc:
+                            self.trace("request failed "+type(exc).__name__)
                             if stream.getpeercert(binary_form=True):
                                 self.log(fingerprint(stream.getpeercert(binary_form=True)))
                                 self.notify("error",str(exc))
                                 packet(stream,{"failure":"The merge failed. Check the receiving workspace."})
-                except (ValueError,OSError,ssl.SSLError):
-                    pass
+                            else:
+                                self.mobile_status("Request closed ("+type(exc).__name__+").")
+                except ssl.SSLError as exc:
+                    self.trace("TLS error "+str(exc.reason or type(exc).__name__))
+                    self.mobile_status("TLS failed ("+str(exc.reason or type(exc).__name__)+").")
+                except (ValueError,OSError) as exc:
+                    self.trace("socket closed "+type(exc).__name__)
                 finally:
                     self.current = None
                     self.gate.release()
