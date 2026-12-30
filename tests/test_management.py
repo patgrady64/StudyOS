@@ -74,7 +74,7 @@ class Management(Workspace):
         with closing(sqlite3.connect(next(path.parent.glob("before-v9-*")))) as old, old:
             self.assertEqual(old.execute("PRAGMA user_version").fetchone()[0],5)
         old.close()
-        self.assertEqual(schema.changes(Store(path))["schema"],8)
+        self.assertEqual(schema.changes(Store(path))["schema"],9)
 
     def test_course_module_reading_and_term(self):
         s = self.a
